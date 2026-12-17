@@ -5,7 +5,7 @@ Bonne affaire = prix actuel <= SEUIL x médiane des dernières ventes de la mêm
 toutes sociétés de gradation confondues. Les prix des ventes exigent un compte : cookie dans GCC_COOKIE.
 Env : GCC_COOKIE, SMTP_USER, SMTP_PASS, MAIL_TO (sans SMTP_USER -> affiche au lieu d'envoyer), HEURES (déf. 48), SEUIL (déf. 0.8)
 """
-import json, os, smtplib, statistics, urllib.parse, urllib.request
+import json, os, smtplib, statistics, time, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 
@@ -16,13 +16,22 @@ now = datetime.now(timezone.utc)
 
 def get(path, **q):
     url = f"{API}{path}" + ("?" + urllib.parse.urlencode(q) if q else "")
-    return json.load(urllib.request.urlopen(urllib.request.Request(url, headers=H), timeout=25))
+    for essai in range(5):
+        try:
+            return json.load(urllib.request.urlopen(urllib.request.Request(url, headers=H), timeout=25))
+        except urllib.error.HTTPError as e:
+            if e.code != 429 or essai == 4:
+                raise
+            time.sleep(10 * (essai + 1))  # limite de débit : on patiente
 
 def lots():
     cur = None
     while True:
         d = get("/on-sale-items", limit=50, **({"cursor": cur} if cur else {}))
         yield from d["results"]
+        # shortcut: l'API trie par fin d'enchère croissante ; on s'arrête au 1er lot hors horizon (à revoir si le tri change)
+        if any(r.get("endTime") and (datetime.fromisoformat(r["endTime"].replace("Z", "+00:00")) - now).total_seconds() > HEURES * 3600 for r in d["results"]):
+            return
         cur = d["info"].get("nextCursor")
         if not cur or not d["results"]:
             return
