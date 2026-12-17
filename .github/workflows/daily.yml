@@ -1,13 +1,21 @@
-name: Récap enchères Wizards FR/JP
+name: Récap enchères GCC
 on:
-  schedule: [{cron: "30 5 * * *"}]   # 05:30 UTC = 06:30/07:30 Paris
+  schedule:            # 23h Paris : 22h UTC l'hiver, 21h UTC l'été ; l'étape "heure" écarte l'autre passage
+    - cron: "0 21 * * *"
+    - cron: "0 22 * * *"
   workflow_dispatch:
 jobs:
   recap:
     runs-on: ubuntu-latest
     steps:
+      - name: heure
+        id: h
+        run: |
+          [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ "$(TZ=Europe/Paris date +%H)" = 23 ] || echo "skip=1" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
+        if: steps.h.outputs.skip != '1'
       - run: python3 gcc_wizards.py
+        if: steps.h.outputs.skip != '1'
         env:
           GCC_COOKIE: ${{ secrets.GCC_COOKIE }}
           SMTP_USER: ${{ secrets.SMTP_USER }}

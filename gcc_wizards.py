@@ -14,8 +14,9 @@ API = "https://api.gradedcardcenter.com"
 HEURES, SEUIL = float(os.environ.get("HEURES", 48)), float(os.environ.get("SEUIL", 0.8))
 H = {"User-Agent": "Mozilla/5.0", **({"Cookie": os.environ["GCC_COOKIE"]} if os.environ.get("GCC_COOKIE") else {})}
 now = datetime.now(timezone.utc)
-PERIMETRE = {("Wizards", "French"), ("Original Era", "Japanese")}  # Original Era = vintage japonais (1996+)
-DRAPEAU = {"French": "🇫🇷", "Japanese": "🇯🇵"}
+PERIMETRE = {("Wizards", "French"), ("Original Era", "Japanese"), ("Wizards", "English"), ("Wizards", "Italian")}  # Original Era = vintage japonais (1996+)
+DRAPEAU = {"French": "🇫🇷", "Japanese": "🇯🇵", "English": "🇬🇧", "Italian": "🇮🇹"}
+SEULEMENT_SI_DEAL = {"🇬🇧", "🇮🇹"}  # anglais/italien : dans le mail uniquement si bonne affaire
 
 def get(path, **q):
     url = f"{API}{path}" + ("?" + urllib.parse.urlencode(q) if q else "")
@@ -95,7 +96,7 @@ def page(rows):
     deals = [x for x in rows if x["deal"]]
     bloc = lambda t, l: f'<h2 style="font-family:Arial,sans-serif;font-size:18px;color:#111827;margin:20px 0 10px">{t}</h2>' + "".join(map(carte, l)) if l else ""
     return ('<div style="background:#f3f4f6;padding:16px"><div style="max-width:620px;margin:auto">'
-            f'<div style="font-family:Arial,sans-serif;background:#111827;color:#fff;border-radius:12px;padding:16px"><div style="font-size:20px;font-weight:bold">Enchères GCC · Wizards FR 🇫🇷 &amp; vintage JP 🇯🇵</div>'
+            f'<div style="font-family:Arial,sans-serif;background:#111827;color:#fff;border-radius:12px;padding:16px"><div style="font-size:20px;font-weight:bold">Enchères GCC · Wizards 🇫🇷 🇬🇧 🇮🇹 &amp; vintage JP 🇯🇵</div>'
             f'<div style="font-size:14px;margin-top:4px;color:#d1d5db">{len(rows)} enchères finissent sous {HEURES:.0f} h · <b style="color:#4ade80">{len(deals)} bonne{"s" if len(deals) > 1 else ""} affaire{"s" if len(deals) > 1 else ""}</b></div></div>'
             + bloc("🔥 Bonnes affaires", deals) + bloc("Autres enchères qui se terminent", [x for x in rows if not x["deal"]])
             + '<div style="font-family:Arial,sans-serif;font-size:11px;color:#9ca3af;text-align:center;margin-top:12px">Bonne affaire = prix actuel ≤ ' + f'{SEUIL:.0%}' + ' de la médiane des ventes des 180 derniers jours. Le prix actuel peut encore monter.</div></div></div>')
@@ -111,13 +112,14 @@ def main():
                          titre=it["title"], note=f'{it["gradingCompany"]} {it["grade"]}', prix=p, offres=r["bidsNumber"],
                          med=med, n=len(v or []), deal=bool(med and p <= SEUIL * med and len(v) >= 2),
                          url=f'https://gradedcardcenter.com/item/{r["id"]}'))
+    rows = [x for x in rows if x["deal"] or x["lang"] not in SEULEMENT_SI_DEAL]
     rows.sort(key=lambda x: (not x["deal"], x["h"]))
     ligne = lambda x: (f'{"🔥 " if x["deal"] else ""}{x["titre"]} [{x["note"]}] - {x["prix"]:.0f}€ ({x["offres"]} offres)'
                        + (f' - médiane {x["med"]:.0f}€ sur {x["n"]} ventes' if x["med"] else "") + f' - fin dans {x["h"]:.1f}h\n  {x["url"]}')
-    texte = f'{len(rows)} enchères Wizards FR/JP finissant sous {HEURES:.0f}h ({sum(x["deal"] for x in rows)} bonnes affaires)\n\n' + "\n".join(map(ligne, rows))
+    texte = f'{len(rows)} enchères Wizards FR/JP/EN/IT finissant sous {HEURES:.0f}h ({sum(x["deal"] for x in rows)} bonnes affaires)\n\n' + "\n".join(map(ligne, rows))
     print(texte)
     if os.environ.get("SMTP_USER"):
-        m = EmailMessage(); m["Subject"] = f'GCC Wizards FR/JP : {sum(x["deal"] for x in rows)} bonnes affaires / {len(rows)} enchères'
+        m = EmailMessage(); m["Subject"] = f'GCC Wizards FR/JP/EN/IT : {sum(x["deal"] for x in rows)} bonnes affaires / {len(rows)} enchères'
         m["From"], m["To"] = os.environ["SMTP_USER"], os.environ.get("MAIL_TO") or os.environ["SMTP_USER"]; m.set_content(texte); m.add_alternative(page(rows), subtype="html")
         with smtplib.SMTP_SSL("smtp.gmail.com", 465) as s:
             s.login(os.environ["SMTP_USER"], os.environ["SMTP_PASS"]); s.send_message(m)
