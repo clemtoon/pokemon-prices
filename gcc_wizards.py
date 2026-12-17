@@ -20,13 +20,15 @@ SEULEMENT_SI_DEAL = {"🇬🇧", "🇮🇹"}  # anglais/italien : dans le mail u
 
 def get(path, **q):
     url = f"{API}{path}" + ("?" + urllib.parse.urlencode(q) if q else "")
-    for essai in range(5):
+    for essai in range(6):
         try:
-            return json.load(urllib.request.urlopen(urllib.request.Request(url, headers=H), timeout=25))
+            r = json.load(urllib.request.urlopen(urllib.request.Request(url, headers=H), timeout=25))
+            time.sleep(0.3)  # politesse envers l'API
+            return r
         except urllib.error.HTTPError as e:
-            if e.code != 429 or essai == 4:
+            if e.code != 429 or essai == 5:
                 raise
-            time.sleep(10 * (essai + 1))  # limite de débit : on patiente
+            time.sleep(20 * (essai + 1))  # limite de débit : on patiente
 
 def lots():
     cur = None
@@ -105,7 +107,11 @@ def main():
     rows = []
     for r in filter(wanted, lots()):
         it, p = r["item"], r["price"]
-        v = ventes(r)
+        try:
+            v = ventes(r)
+        except urllib.error.HTTPError as e:  # une panne API sur un lot ne doit pas bloquer le mail
+            print(f"ventes indisponibles ({e.code}) : {it['title']}")
+            v = None
         med = statistics.median(v) if v else None
         rows.append(dict(lang=DRAPEAU[it["collectible"]["language"]], img=f'https://cdn.gradedcardcenter.com/image/width=300,fit=contain,format=jpeg,quality=80/{it["rectoImageKey"]}',
                          fin=(datetime.fromisoformat(r["endTime"].replace("Z", "+00:00")).astimezone(ZoneInfo("Europe/Paris"))).strftime("%d/%m %H:%M"), h=(datetime.fromisoformat(r["endTime"].replace("Z", "+00:00")) - now).total_seconds() / 3600,
