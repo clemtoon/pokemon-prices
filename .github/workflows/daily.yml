@@ -1,0 +1,15 @@
+name: Récap enchères Wizards FR
+on:
+  schedule: [{cron: "30 5 * * *"}]   # 05:30 UTC = 06:30/07:30 Paris
+  workflow_dispatch:
+jobs:
+  recap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 gcc_wizards.py
+        env:
+          GCC_COOKIE: ${{ secrets.GCC_COOKIE }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}

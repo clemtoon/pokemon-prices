@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""Enchères Wizards FR sur gradedcardcenter.com -> mail quotidien avec flag 'bonne affaire'.
+
+Bonne affaire = prix actuel <= SEUIL x médiane des dernières ventes de la même carte, notes ±1,
+toutes sociétés de gradation confondues. Les prix des ventes exigent un compte : cookie dans GCC_COOKIE.
+Env : GCC_COOKIE, SMTP_USER, SMTP_PASS, MAIL_TO (sans SMTP_USER -> affiche au lieu d'envoyer), HEURES (déf. 48), SEUIL (déf. 0.8)
+"""
+import json, os, smtplib, statistics, urllib.parse, urllib.request
+from datetime import datetime, timedelta, timezone
+from email.message import EmailMessage
+
+API = "https://api.gradedcardcenter.com"
+HEURES, SEUIL = float(os.environ.get("HEURES", 48)), float(os.environ.get("SEUIL", 0.8))
+H = {"User-Agent": "Mozilla/5.0", **({"Cookie": os.environ["GCC_COOKIE"]} if os.environ.get("GCC_COOKIE") else {})}
+now = datetime.now(timezone.utc)
+
+def get(path, **q):
+    url = f"{API}{path}" + ("?" + urllib.parse.urlencode(q) if q else "")
+    return json.load(urllib.request.urlopen(urllib.request.Request(url, headers=H), timeout=25))
+
+def lots():
+    cur = None
+    while True:
+        d = get("/on-sale-items", limit=50, **({"cursor": cur} if cur else {}))
+        yield from d["results"]
+        cur = d["info"].get("nextCursor")
+        if not cur or not d["results"]:
+            return
+
+def wanted(r):
+    c = r["item"]["collectible"]
+    if r["sellingType"] == "FIXED_PRICE" or not r.get("endTime"):
+        return False
+    h = (datetime.fromisoformat(r["endTime"].replace("Z", "+00:00")) - now).total_seconds() / 3600
+    return (c.get("extension") == "Wizards"
+            and c.get("language") == "French" and 0 < h <= HEURES)
+
+_cache = {}
+def ventes(r):
+    """Prix des ventes récentes (180 j) de la même carte, notes ±1, toutes sociétés. None si prix masqués."""
+    it = r["item"]
+    key = it["id"]
+    if key in _cache:
+        return _cache[key]
+    try:
+        g0 = float(it["grade"] or "x")
+    except ValueError:
+        return _cache.setdefault(key, [])
+    base = get(f"/items/{it['id']}/sales-history")
+    if not base.get("canViewPrices"):
+        return _cache.setdefault(key, None)
+    prix, vus = [], set()
+    for o in base["options"]["grades"]:
+        try:
+            ok = abs(float(o["grade"]) - g0) <= 1
+        except ValueError:
+            continue
+        for soc in o["gradingCompanies"] if ok else []:
+            q = dict(gradingCompany=soc, grade=o["grade"], **({"gradeDetails": o["gradeDetails"]} if o.get("gradeDetails") else {}))
+            for s in get(f"/items/{it['id']}/sales-history", **q).get("latestSales", []):
+                sold = datetime.fromisoformat(s["soldAt"].replace("Z", "+00:00"))
+                if s["id"] not in vus and s["price"] and now - sold < timedelta(days=180):
+                    vus.add(s["id"]); prix.append(s["price"])
+    return _cache.setdefault(key, prix)
+
+def main():
+    rows = []
+    for r in filter(wanted, lots()):
+        it, p = r["item"], r["price"]
+        v = ventes(r)
+        med = statistics.median(v) if v else None
+        rows.append(dict(h=(datetime.fromisoformat(r["endTime"].replace("Z", "+00:00")) - now).total_seconds() / 3600,
+                         titre=it["title"], note=f'{it["gradingCompany"]} {it["grade"]}', prix=p, offres=r["bidsNumber"],
+                         med=med, n=len(v or []), deal=bool(med and p <= SEUIL * med and len(v) >= 2),
+                         url=f'https://gradedcardcenter.com/item/{r["id"]}'))
+    rows.sort(key=lambda x: (not x["deal"], x["h"]))
+    ligne = lambda x: (f'{"🔥 " if x["deal"] else ""}{x["titre"]} [{x["note"]}] - {x["prix"]:.0f}€ ({x["offres"]} offres)'
+                       + (f' - médiane {x["med"]:.0f}€ sur {x["n"]} ventes' if x["med"] else "") + f' - fin dans {x["h"]:.1f}h\n  {x["url"]}')
+    texte = f'{len(rows)} enchères Wizards FR finissant sous {HEURES:.0f}h ({sum(x["deal"] for x in rows)} bonnes affaires)\n\n' + "\n".join(map(ligne, rows))
+    print(texte)
+    if os.environ.get("SMTP_USER"):
+        m = EmailMessage(); m["Subject"] = f'GCC Wizards FR : {sum(x["deal"] for x in rows)} bonnes affaires / {len(rows)} enchères'
+        m["From"], m["To"] = os.environ["SMTP_USER"], os.environ["MAIL_TO"]; m.set_content(texte)
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as s:
+            s.login(os.environ["SMTP_USER"], os.environ["SMTP_PASS"]); s.send_message(m)
+
+if __name__ == "__main__":
+    main()
