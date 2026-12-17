@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""eBay.fr : lots de communes/peu communes Wizards, ou rares/holos/éditions 1 à l'unité -> mail quotidien.
+
+API officielle eBay Browse (clés gratuites : developer.ebay.com). Enchères qui finissent bientôt + achats immédiats
+mis en ligne ces dernières 24 h (le workflow ne garde pas d'état, d'où la fenêtre glissante).
+Env : EBAY_CLIENT_ID, EBAY_CLIENT_SECRET, SMTP_USER, SMTP_PASS, MAIL_TO (sans SMTP_USER -> affiche), HEURES (déf. 48)
+"""
+import base64, json, os, re, smtplib, urllib.error, urllib.parse, urllib.request
+from datetime import datetime, timedelta, timezone
+from email.message import EmailMessage
+from zoneinfo import ZoneInfo
+
+HEURES = float(os.environ.get("HEURES", 48))
+LOTS = ["lot cartes pokemon wizards", "lot cartes pokemon set de base", "lot cartes pokemon jungle fossile team rocket",
+        "lot cartes pokemon neo genesis", "lot 100 cartes pokemon vintage français"]
+UNITES = ["pokemon holo wizards français", "pokemon édition 1 français", "pokemon 1ère édition wizards",
+          "pokemon rare wizards français", "pokemon shadowless français", "pokemon holo set de base"]
+EXCLURE = re.compile(r"proxy|custom|repro|fake|japonais|japanese|korean|chinese|\banglais\b|\bpsa\b|\bcgc\b|\bbgs\b|\bpca\b", re.I)  # ni proxys ni langues hors FR ; gradées à part (GCC)
+EST_LOT = re.compile(r"\blots?\b|\b\d{2,}\s*cartes|\bbundle\b|\bcollection\b", re.I)
+EST_RARE = re.compile(r"holo|\brare\b|\brares\b|1[èe]re [ée]dition|[ée]dition 1|\b1st\b|shadowless|\bex\b", re.I)
+now = datetime.now(timezone.utc)
+iso = lambda d: d.strftime("%Y-%m-%dT%H:%M:%S.000Z")
+
+def token():
+    b = base64.b64encode(f'{os.environ["EBAY_CLIENT_ID"]}:{os.environ["EBAY_CLIENT_SECRET"]}'.encode()).decode()
+    r = urllib.request.Request("https://api.ebay.com/identity/v1/oauth2/token", method="POST",
+        data=urllib.parse.urlencode({"grant_type": "client_credentials", "scope": "https://api.ebay.com/oauth/api_scope"}).encode(),
+        headers={"Authorization": f"Basic {b}", "Content-Type": "application/x-www-form-urlencoded"})
+    return json.load(urllib.request.urlopen(r, timeout=25))["access_token"]
+
+def search(tok, q, filtre, tri):
+    p = {"q": q, "filter": filtre + ",priceCurrency:EUR,deliveryCountry:FR", "sort": tri, "limit": 100}
+    r = urllib.request.Request("https://api.ebay.com/buy/browse/v1/item_summary/search?" + urllib.parse.urlencode(p),
+        headers={"Authorization": f"Bearer {tok}", "X-EBAY-C-MARKETPLACE-ID": "EBAY_FR"})
+    return json.load(urllib.request.urlopen(r, timeout=25)).get("itemSummaries", [])
+
+def garde(titre):
+    """Lot (co/unco) OU unité rare/holo/éd.1 ; jamais proxys/autres langues."""
+    return not EXCLURE.search(titre) and bool(EST_LOT.search(titre) or EST_RARE.search(titre))
+
+def normalise(it):
+    p = it.get("currentBidPrice") or it["price"]
+    fin = it.get("itemEndDate")
+    return dict(id=it["itemId"], titre=it["title"], prix=float(p["value"]), offres=it.get("bidCount"), url=it["itemWebUrl"],
+                img=(it.get("image") or {}).get("imageUrl", ""), lot=bool(EST_LOT.search(it["title"])),
+                fin=datetime.fromisoformat(fin.replace("Z", "+00:00")) if fin else None)
+
+def collecte(tok):
+    encheres, directs, vus = [], [], set()
+    for q in LOTS + UNITES:
+        for filtre, tri, dest in ((f"buyingOptions:{{AUCTION}},itemEndDate:[{iso(now)}..{iso(now + timedelta(hours=HEURES))}]", "endingSoonest", encheres),
+                                  (f"buyingOptions:{{FIXED_PRICE}},itemStartDate:[{iso(now - timedelta(hours=24))}..]", "newlyListed", directs)):
+            for it in search(tok, q, filtre, tri):
+                if it["itemId"] not in vus and garde(it["title"]):
+                    vus.add(it["itemId"]); dest.append(normalise(it))
+    encheres.sort(key=lambda x: x["fin"])
+    directs.sort(key=lambda x: x["prix"])
+    return encheres, directs
+
+def carte(x):
+    fin = f'<div style="font-size:13px;color:#b45309;margin:4px 0 8px">⏰ Fin {x["fin"].astimezone(ZoneInfo("Europe/Paris")):%d/%m %H:%M} · {x["offres"] or 0} offres</div>' if x["fin"] else ""
+    return (f'<table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e5e7eb;border-radius:12px;margin:0 0 14px;background:#fff"><tr>'
+            f'<td width="110" style="padding:10px"><a href="{x["url"]}"><img src="{x["img"]}" width="100" alt="" style="display:block;border-radius:6px"></a></td>'
+            f'<td style="padding:10px 10px 10px 0;font-family:Arial,sans-serif;vertical-align:top">'
+            f'<div style="font-size:12px;color:#6b7280">{"📦 Lot" if x["lot"] else "🃏 Unité"}</div>'
+            f'<div style="font-size:15px;font-weight:bold;color:#111827;margin:2px 0 6px">{x["titre"]}</div>'
+            f'<div style="font-size:22px;font-weight:bold;color:#111827">{x["prix"]:.2f} €</div>{fin}'
+            f'<a href="{x["url"]}" style="background:#111827;color:#fff;text-decoration:none;font-size:13px;padding:6px 14px;border-radius:6px">Voir sur eBay</a></td></tr></table>')
+
+def page(encheres, directs):
+    bloc = lambda t, l: f'<h2 style="font-family:Arial,sans-serif;font-size:18px;margin:20px 0 10px">{t}</h2>' + "".join(map(carte, l[:40])) if l else ""
+    return ('<div style="background:#f3f4f6;padding:16px"><div style="max-width:620px;margin:auto">'
+            f'<div style="font-family:Arial,sans-serif;background:#111827;color:#fff;border-radius:12px;padding:16px;font-size:20px;font-weight:bold">eBay · Wizards FR<br>'
+            f'<span style="font-size:14px;font-weight:normal;color:#d1d5db">{len(encheres)} enchères finissent sous {HEURES:.0f} h · {len(directs)} achats immédiats ajoutés en 24 h</span></div>'
+            + bloc("⏰ Enchères qui se terminent", encheres) + bloc("🆕 Achats immédiats (24 h)", directs) + "</div></div>")
+
+def main():
+    encheres, directs = collecte(token())
+    texte = f"{len(encheres)} enchères / {len(directs)} achats immédiats\n\n" + "\n".join(f'{x["prix"]:.2f}€ {x["titre"]} {x["url"]}' for x in encheres + directs)
+    print(texte)
+    if os.environ.get("SMTP_USER"):
+        m = EmailMessage(); m["Subject"] = f"eBay Wizards FR : {len(encheres)} enchères, {len(directs)} achats immédiats"
+        m["From"], m["To"] = os.environ["SMTP_USER"], os.environ.get("MAIL_TO") or os.environ["SMTP_USER"]
+        m.set_content(texte); m.add_alternative(page(encheres, directs), subtype="html")
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as s:
+            s.login(os.environ["SMTP_USER"], os.environ["SMTP_PASS"]); s.send_message(m)
+
+if __name__ == "__main__":
+    for t, ok in (("Lot 50 cartes pokemon wizards communes peu communes", True), ("Dracaufeu holo set de base français", True),
+                  ("Pikachu commune set de base", False), ("Lot cartes pokemon proxy custom", False), ("Carte Pokémon 1ère édition Mew", True),
+                  ("Lot cartes pokemon japonais", False)):
+        assert garde(t) == ok, t
+    main()

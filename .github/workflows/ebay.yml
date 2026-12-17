@@ -1,0 +1,24 @@
+name: Récap eBay
+on:
+  schedule:            # 23h Paris (voir daily.yml pour les 2 horaires UTC)
+    - cron: "0 21 * * *"
+    - cron: "0 22 * * *"
+  workflow_dispatch:
+jobs:
+  recap:
+    runs-on: ubuntu-latest
+    steps:
+      - name: heure
+        id: h
+        run: |
+          [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ "$(TZ=Europe/Paris date +%H)" = 23 ] || echo "skip=1" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.h.outputs.skip != '1'
+      - run: python3 ebay_pokemon.py
+        if: steps.h.outputs.skip != '1'
+        env:
+          EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
+          EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
