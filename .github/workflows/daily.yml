@@ -1,4 +1,4 @@
-name: Récap enchères Wizards FR
+name: Récap enchères Wizards FR/JP
 on:
   schedule: [{cron: "30 5 * * *"}]   # 05:30 UTC = 06:30/07:30 Paris
   workflow_dispatch:
