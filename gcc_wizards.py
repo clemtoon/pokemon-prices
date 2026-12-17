@@ -89,7 +89,7 @@ def main():
     print(texte)
     if os.environ.get("SMTP_USER"):
         m = EmailMessage(); m["Subject"] = f'GCC Wizards FR : {sum(x["deal"] for x in rows)} bonnes affaires / {len(rows)} enchères'
-        m["From"], m["To"] = os.environ["SMTP_USER"], os.environ["MAIL_TO"]; m.set_content(texte)
+        m["From"], m["To"] = os.environ["SMTP_USER"], os.environ.get("MAIL_TO") or os.environ["SMTP_USER"]; m.set_content(texte)
         with smtplib.SMTP_SSL("smtp.gmail.com", 465) as s:
             s.login(os.environ["SMTP_USER"], os.environ["SMTP_PASS"]); s.send_message(m)
 
