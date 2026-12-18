@@ -26,7 +26,10 @@ def token():
     r = urllib.request.Request("https://api.ebay.com/identity/v1/oauth2/token", method="POST",
         data=urllib.parse.urlencode({"grant_type": "client_credentials", "scope": "https://api.ebay.com/oauth/api_scope"}).encode(),
         headers={"Authorization": f"Basic {b}", "Content-Type": "application/x-www-form-urlencoded"})
-    return json.load(urllib.request.urlopen(r, timeout=25))["access_token"]
+    try:
+        return json.load(urllib.request.urlopen(r, timeout=25))["access_token"]
+    except urllib.error.HTTPError as e:
+        raise SystemExit(f"eBay refuse les clés ({e.code}) : {e.read().decode()[:300]}")
 
 def search(tok, q, filtre, tri):
     p = {"q": q, "filter": filtre + ",priceCurrency:EUR,deliveryCountry:FR", "sort": tri, "limit": 100}
