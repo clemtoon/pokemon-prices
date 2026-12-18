@@ -18,6 +18,10 @@ UNITES = ["pokemon holo wizards français", "pokemon édition 1 français", "pok
 EXCLURE = re.compile(r"proxy|custom|repro|fake|japonais|japanese|korean|chinese|\banglais\b|\bpsa\b|\bcgc\b|\bbgs\b|\bpca\b", re.I)  # ni proxys ni langues hors FR ; gradées à part (GCC)
 EST_LOT = re.compile(r"\blots?\b|\b\d{2,}\s*cartes|\bbundle\b|\bcollection\b", re.I)
 EST_RARE = re.compile(r"holo|\brare\b|\brares\b|1[èe]re [ée]dition|[ée]dition 1|\b1st\b|shadowless|\bex\b", re.I)
+ENERGIE = re.compile(r"[ée]nergi?e|energy", re.I)
+NUMERO = re.compile(r"(?<!\d)\d{1,3}\s?/\s?(\d{2,3})(?!\d)")
+# totaux des sets Wizards (Base 102, Jungle 64, Fossile 62, Base 2 130, Team Rocket 82, Gym 132, Neo 111/75/64/113, Legendary 110, Aquapolis 147, Skyridge 144 ; Expedition 165 omis car identique à EV 151)
+TOTAUX_WIZARDS = {"102", "64", "62", "130", "82", "132", "111", "75", "113", "110", "147", "144"}
 now = datetime.now(timezone.utc)
 iso = lambda d: d.strftime("%Y-%m-%dT%H:%M:%S.000Z")
 
@@ -39,7 +43,12 @@ def search(tok, q, filtre, tri):
 
 def garde(titre):
     """Lot (co/unco) OU unité rare/holo/éd.1 ; jamais proxys/autres langues."""
-    return not EXCLURE.search(titre) and bool(EST_LOT.search(titre) or EST_RARE.search(titre))
+    lot = bool(EST_LOT.search(titre))
+    if EXCLURE.search(titre) or (ENERGIE.search(titre) and not lot):  # énergies seulement en lot
+        return False
+    if any(t not in TOTAUX_WIZARDS for t in NUMERO.findall(titre)):  # xx/yyy d'un autre set que Wizards
+        return False
+    return lot or bool(EST_RARE.search(titre))
 
 def normalise(it):
     p = it.get("currentBidPrice") or it["price"]
@@ -91,6 +100,8 @@ def main():
 if __name__ == "__main__":
     for t, ok in (("Lot 50 cartes pokemon wizards communes peu communes", True), ("Dracaufeu holo set de base français", True),
                   ("Pikachu commune set de base", False), ("Lot cartes pokemon proxy custom", False), ("Carte Pokémon 1ère édition Mew", True),
-                  ("Lot cartes pokemon japonais", False)):
+                  ("Lot cartes pokemon japonais", False),
+                  ("Dracaufeu holo 4/102 set de base", True), ("Dracaufeu holo 006/197 Flammes obsidiennes", False), ("Pikachu rare 58/102", True),
+                  ("Énergie feu holo rare wizards", False), ("Lot 100 cartes énergie pokemon wizards", True)):
         assert garde(t) == ok, t
     main()
