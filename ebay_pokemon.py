@@ -14,7 +14,9 @@ HEURES = float(os.environ.get("HEURES", 48))
 LOTS = ["lot cartes pokemon wizards", "lot cartes pokemon set de base", "lot cartes pokemon jungle fossile team rocket",
         "lot cartes pokemon neo genesis", "lot 100 cartes pokemon vintage français"]
 UNITES = ["pokemon holo wizards français", "pokemon édition 1 français", "pokemon 1ère édition wizards",
-          "pokemon rare wizards français", "pokemon shadowless français", "pokemon holo set de base"]
+          "pokemon rare wizards français", "pokemon shadowless français", "pokemon holo set de base",
+          "pokemon set de base", "pokemon jungle", "pokemon fossile", "pokemon team rocket", "pokemon neo genesis",
+          "pokemon neo discovery", "pokemon neo revelation", "pokemon neo destiny", "pokemon gym heroes", "pokemon gym challenge"]
 EXCLURE = re.compile(r"proxy|custom|repro|fake|japonais|japanese|korean|chinese|\banglais\b|\bpsa\b|\bcgc\b|\bbgs\b|\bpca\b", re.I)  # ni proxys ni langues hors FR ; gradées à part (GCC)
 EST_LOT = re.compile(r"\blots?\b|\b\d{2,}\s*cartes|\bbundle\b|\bcollection\b", re.I)
 EST_RARE = re.compile(r"holo|\brare\b|\brares\b|1[èe]re [ée]dition|[ée]dition 1|\b1st\b|shadowless", re.I)
@@ -37,8 +39,14 @@ RECENTS = re.compile("|".join([
     r"black ?& ?white", "heartgold", "soulsilver", "diamant et perle", "platine", "rubis et saphir", "team magma", "team aqua",
     "pokemon 151", r"ev ?151", r"\b(?:ev|sv|eb|swsh|sm|xy|bw|dp|hgss)\s?\d{1,2}(?:\.\d)?\b",
     # raretés / mécaniques modernes (inexistantes à l'ère Wizards)
-    r"\b(?:sar|sir|ir|ur|hr|ar|chr|csr|gx|vmax|vstar|v-?union|v|ex|tera)\b", "illustration rare", "full art", "alternative art",
+    "illustration rare", "full art", "alternative art",
     "alt art", "arc-en-ciel", "rainbow", "gold star"]))
+# abréviations : titre seulement (dans une description, "EX" = état excellent, "V"/"AR" = bruit)
+MODERNES = re.compile(r"\b(?:sar|sir|ir|ur|hr|ar|chr|csr|gx|vmax|vstar|v-?union|v|ex|tera)\b")
+SETS_WIZARDS = re.compile(r"set de base|base set|jungle|fossile|team rocket|neo (?:genesis|discovery|revelation|destiny)|gym (?:heroes|challenge)"
+                          r"|legendary collection|aquapolis|skyridge|wizards|[ée]dition 1|1[èe]re [ée]dition", re.I)
+COMMUNE = re.compile(r"\b(?:peu )?communes?\b|\buncommons?\b|\bcommons?\b", re.I)
+sans_accents = lambda t: "".join(c for c in unicodedata.normalize("NFKD", t.lower()) if not unicodedata.combining(c))
 now = datetime.now(timezone.utc)
 iso = lambda d: d.strftime("%Y-%m-%dT%H:%M:%S.000Z")
 
@@ -53,21 +61,23 @@ def token():
         raise SystemExit(f"eBay refuse les clés ({e.code}) : {e.read().decode()[:300]}")
 
 def search(tok, q, filtre, tri):
-    p = {"q": q, "filter": filtre + ",priceCurrency:EUR,deliveryCountry:FR", "sort": tri, "limit": 100}
+    p = {"q": q, "filter": filtre + ",priceCurrency:EUR,deliveryCountry:FR", "sort": tri, "limit": 100, "fieldgroups": "EXTENDED"}  # EXTENDED = shortDescription
     r = urllib.request.Request("https://api.ebay.com/buy/browse/v1/item_summary/search?" + urllib.parse.urlencode(p),
         headers={"Authorization": f"Bearer {tok}", "X-EBAY-C-MARKETPLACE-ID": "EBAY_FR"})
     return json.load(urllib.request.urlopen(r, timeout=25)).get("itemSummaries", [])
 
-def garde(titre):
-    """Lot (co/unco) OU unité rare/holo/éd.1 ; jamais proxys/autres langues."""
-    if RECENTS.search("".join(c for c in unicodedata.normalize("NFKD", titre.lower()) if not unicodedata.combining(c))):
-        return False
+def garde(titre, desc=""):
+    """Lot (co/unco), OU unité rare/holo/éd.1 OU citant un set Wizards (pour ne pas rater 'Mewtwo set de base') ; jamais proxys/récents/énergies seules."""
+    texte = f"{titre} {desc}"  # exclusions et positifs sur titre + description ; abréviations/énergies/communes sur le titre seul
     lot = bool(EST_LOT.search(titre))
-    if EXCLURE.search(titre) or (ENERGIE.search(titre) and not lot):  # énergies seulement en lot
+    if (EXCLURE.search(texte) or RECENTS.search(sans_accents(texte)) or MODERNES.search(sans_accents(titre))
+            or (ENERGIE.search(titre) and not lot)):
         return False
-    if any(t not in TOTAUX_WIZARDS for t in NUMERO.findall(titre)):  # xx/yyy d'un autre set que Wizards
+    if any(t not in TOTAUX_WIZARDS for t in NUMERO.findall(texte)):  # xx/yyy d'un autre set que Wizards
         return False
-    return lot or bool(EST_RARE.search(titre))
+    if not lot and COMMUNE.search(titre) and not EST_RARE.search(titre):  # commune à l'unité
+        return False
+    return lot or bool(EST_RARE.search(texte) or SETS_WIZARDS.search(titre))
 
 def normalise(it):
     p = it.get("currentBidPrice") or it["price"]
@@ -82,7 +92,7 @@ def collecte(tok):
         for filtre, tri, dest in ((f"buyingOptions:{{AUCTION}},itemEndDate:[{iso(now)}..{iso(now + timedelta(hours=HEURES))}]", "endingSoonest", encheres),
                                   (f"buyingOptions:{{FIXED_PRICE}},itemStartDate:[{iso(now - timedelta(hours=24))}..]", "newlyListed", directs)):
             for it in search(tok, q, filtre, tri):
-                if it["itemId"] not in vus and garde(it["title"]):
+                if it["itemId"] not in vus and garde(it["title"], it.get("shortDescription", "")):
                     vus.add(it["itemId"]); dest.append(normalise(it))
     encheres.sort(key=lambda x: x["fin"])
     directs.sort(key=lambda x: x["prix"])
@@ -120,7 +130,8 @@ if __name__ == "__main__":
     for t, ok in (("Lot 50 cartes pokemon wizards communes peu communes", True), ("Dracaufeu holo set de base français", True),
                   ("Pikachu commune set de base", False), ("Lot cartes pokemon proxy custom", False), ("Carte Pokémon 1ère édition Mew", True),
                   ("Lot cartes pokemon japonais", False),
-                  ("Dracaufeu holo 4/102 set de base", True), ("Dracaufeu holo 006/197 Flammes obsidiennes", False), ("Pikachu rare 58/102", True), ("Lot cartes Flammes Fantasmagoriques", False), ("Display Nuit Noire holo", False), ("Lot cartes Écarlate et Violet", False), ("Dracaufeu holo set de base", True),
+                  ("Dracaufeu holo 4/102 set de base", True), ("Mewtwo set de base", True), ("Artikodin fossile", True), ("Lugia neo genesis", True),
+                  ("Pikachu commune set de base", False), ("Carte pokemon dracaufeu", False), ("Lot cartes pokemon", True), ("Dracaufeu holo 006/197 Flammes obsidiennes", False), ("Pikachu rare 58/102", True), ("Lot cartes Flammes Fantasmagoriques", False), ("Display Nuit Noire holo", False), ("Lot cartes Écarlate et Violet", False), ("Dracaufeu holo set de base", True),
                   ("Énergie feu holo rare wizards", False), ("Lot 100 cartes énergie pokemon wizards", True)):
         assert garde(t) == ok, t
     main()
