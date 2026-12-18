@@ -17,7 +17,7 @@ UNITES = ["pokemon holo wizards français", "pokemon édition 1 français", "pok
           "pokemon rare wizards français", "pokemon shadowless français", "pokemon holo set de base"]
 EXCLURE = re.compile(r"proxy|custom|repro|fake|japonais|japanese|korean|chinese|\banglais\b|\bpsa\b|\bcgc\b|\bbgs\b|\bpca\b", re.I)  # ni proxys ni langues hors FR ; gradées à part (GCC)
 EST_LOT = re.compile(r"\blots?\b|\b\d{2,}\s*cartes|\bbundle\b|\bcollection\b", re.I)
-EST_RARE = re.compile(r"holo|\brare\b|\brares\b|1[èe]re [ée]dition|[ée]dition 1|\b1st\b|shadowless|\bex\b", re.I)
+EST_RARE = re.compile(r"holo|\brare\b|\brares\b|1[èe]re [ée]dition|[ée]dition 1|\b1st\b|shadowless", re.I)
 ENERGIE = re.compile(r"[ée]nergi?e|energy", re.I)
 NUMERO = re.compile(r"(?<!\d)\d{1,3}\s?/\s?(\d{2,3})(?!\d)")
 # totaux des sets Wizards (Base 102, Jungle 64, Fossile 62, Base 2 130, Team Rocket 82, Gym 132, Neo 111/75/64/113, Legendary 110, Aquapolis 147, Skyridge 144 ; Expedition 165 omis car identique à EV 151)
@@ -29,7 +29,16 @@ RECENTS = re.compile("|".join([
     "aventures ensemble", "rivalites destinees", "flammes blanches", "foudre noire", "nuit noire", "flammes fantasmagoriques",
     "heros transcendants", "mega.?evolution", "epee et bouclier", "soleil et lune", "zenith supreme", "tempete argentee",
     "origine perdue", "astres radieux", "stars etincelantes", "voltage eclatant", "evolution celeste", "poing de fusion",
-    "styles de combat", "regne de glace", "destinees radieuses", "pokemon go", "celebrations", r"\bxy\b"]))
+    "styles de combat", "regne de glace", "destinees radieuses", "pokemon go", "celebrations", r"\bxy\b",
+    # Soleil et Lune / XY / Noir et Blanc / HGSS / Platine / EX (2003-2010 : Nintendo, pas Wizards)
+    "ombres ardentes", "tempete celeste", "duo de choc", "alliance infaillible", "lumiere interdite", "majeste des dragons",
+    "eclipse cosmique", "invasion carmin", "gardiens ascendants", "legendes brillantes", "poings furieux", "vapeur plasma",
+    "rupture turbo", "origines antiques", "ciel rugissant", "impact des destins", "offensive vapeur", "noir et blanc",
+    r"black ?& ?white", "heartgold", "soulsilver", "diamant et perle", "platine", "rubis et saphir", "team magma", "team aqua",
+    "pokemon 151", r"ev ?151", r"\b(?:ev|sv|eb|swsh|sm|xy|bw|dp|hgss)\s?\d{1,2}(?:\.\d)?\b",
+    # raretés / mécaniques modernes (inexistantes à l'ère Wizards)
+    r"\b(?:sar|sir|ir|ur|hr|ar|chr|csr|gx|vmax|vstar|v-?union|v|ex|tera)\b", "illustration rare", "full art", "alternative art",
+    "alt art", "arc-en-ciel", "rainbow", "gold star"]))
 now = datetime.now(timezone.utc)
 iso = lambda d: d.strftime("%Y-%m-%dT%H:%M:%S.000Z")
 
