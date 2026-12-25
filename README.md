@@ -16,3 +16,9 @@ Test : onglet Actions > « Récap enchères GCC » > Run workflow. Réglages : `
 Mail chaque soir à 23h : enchères eBay.fr qui finissent sous 48 h + achats immédiats des dernières 24 h, Wizards FR, lots de communes/peu communes ou rares/holos/éd. 1 à l'unité. Pas de notion de bonne affaire.
 Secrets en plus : `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET` (clés Production, gratuites : developer.ebay.com > Application Keys).
 Les mots-clés (`LOTS`, `UNITES`) et filtres (`EXCLURE`) sont en haut du script.
+
+## Ventes GCC -> Supabase (`gcc_ventes.py`)
+Chaque nuit, copie dans la table `gcc_ventes` (projet Supabase `whatstock`) les ventes conclues sur GCC : cartes Wizards FR/EN/JP et Original Era JP.
+Le 1er passage charge tout l'historique (depuis mars 2024), les suivants seulement les nouveautés. Pas besoin de `GCC_COOKIE`.
+Secret en plus : `SUPABASE_KEY` (Supabase > Project Settings > API Keys > Secret key, `sb_secret_...`). Elle ouvre tout le projet : uniquement dans les secrets GitHub.
+Test : `python3 test_gcc_ventes.py`.
