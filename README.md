@@ -3,7 +3,7 @@ Scrapers de bonnes affaires sur les cartes Pokémon gradées. Source actuelle : 
 L'ancien watcher Vinted est dans l'historique git (commit `ce36259`).
 
 ## GCC : enchères Wizards / vintage
-Mail chaque soir à 23h (Paris) des enchères qui finissent bientôt : Wizards 🇫🇷 🇬🇧 🇮🇹 et vintage japonais 🇯🇵 (Original Era).
+Mail chaque soir vers 23h (Paris ; GitHub peut démarrer avec plusieurs heures de retard) des enchères qui finissent bientôt : Wizards 🇫🇷 🇬🇧 🇮🇹 et vintage japonais 🇯🇵 (Original Era).
 🇬🇧 et 🇮🇹 n'apparaissent que si 🔥 bonne affaire = prix actuel ≤ 80 % de la médiane des ventes des 180 derniers jours (notes ±1, toutes sociétés).
 
 Secrets du repo (Settings > Secrets and variables > Actions) :
@@ -13,7 +13,7 @@ Secrets du repo (Settings > Secrets and variables > Actions) :
 Test : onglet Actions > « Récap enchères GCC » > Run workflow. Réglages : `HEURES` (déf. 48), `SEUIL` (déf. 0,8).
 
 ## eBay (`ebay_pokemon.py`)
-Mail chaque soir à 23h : enchères eBay.fr qui finissent sous 48 h + achats immédiats des dernières 24 h, Wizards FR, lots de communes/peu communes ou rares/holos/éd. 1 à l'unité. Pas de notion de bonne affaire.
+Mail chaque soir vers 23h : enchères eBay.fr qui finissent sous 48 h + achats immédiats des dernières 24 h, Wizards FR, lots de communes/peu communes ou rares/holos/éd. 1 à l'unité. Pas de notion de bonne affaire.
 Secrets en plus : `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET` (clés Production, gratuites : developer.ebay.com > Application Keys).
 Les mots-clés (`LOTS`, `UNITES`) et filtres (`EXCLURE`) sont en haut du script.
 
@@ -22,3 +22,20 @@ Chaque nuit, copie dans la table `gcc_ventes` (projet Supabase `whatstock`) les 
 Le 1er passage charge tout l'historique (depuis mars 2024), les suivants seulement les nouveautés. Pas besoin de `GCC_COOKIE`.
 Secret en plus : `SUPABASE_KEY` (Supabase > Project Settings > API Keys > Secret key, `sb_secret_...`). Elle ouvre tout le projet : uniquement dans les secrets GitHub.
 Test : `python3 test_gcc_ventes.py`.
+
+## Page de consultation (`docs/index.html`)
+https://clemtoon.github.io/vinted-pokemon/ : filtres par carte, numéro, série, langue, société, note, édition, prix et date.
+Activation (une fois) : Settings > Pages > Deploy from a branch > `main` / `/docs`.
+
+## API publique
+Lecture seule, JSON, utilisable depuis un navigateur ou un serveur. La clé est publique (la base refuse toute écriture avec elle).
+
+```bash
+curl "https://kgxxqzmpqseaukqybikt.supabase.co/rest/v1/gcc_ventes?carte=ilike.*dracaufeu*&societe_gradation=eq.PSA&note=eq.9&order=date_vente.desc&limit=20" \
+  -H "apikey: sb_publishable_MCrPiyRtaoLVGOaCpLfQWQ_2EeBnpuU"
+```
+
+- Filtres : `colonne=eq.valeur`, `ilike.*texte*`, `gte.` / `lte.` (ex. `montant=gte.50`, `date_vente=gte.2026-01-01`). Colonnes choisies : `select=carte,note,montant`.
+- Pagination : `limit` et `offset`, 1 000 lignes maximum par appel. Total : en-tête `Prefer: count=exact`, lu dans `Content-Range`.
+- Colonnes : `id, carte, carte_id, serie, extension, langue, annee, edition, rarete, variante, societe_gradation, note, note_details, num_certificat, population, date_vente, fin_enchere, montant, type_vente, nb_offres, item_id, url, image_url, created_at`. `langue` vaut `French`, `English` ou `Japanese` ; `note` est du texte.
+- Valeurs possibles des filtres : `/rest/v1/gcc_ventes_filtres` (`champ`, `valeur`, `ventes`).

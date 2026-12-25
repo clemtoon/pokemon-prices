@@ -1,17 +1,21 @@
 name: Récap eBay
 on:
-  schedule:            # 23h Paris (voir daily.yml pour les 2 horaires UTC)
-    - cron: "0 21 * * *"
-    - cron: "0 22 * * *"
+  schedule:            # vers 23h Paris ; GitHub peut démarrer avec plusieurs heures de retard
+    - cron: "37 20 * * *"   # heure d'été
+    - cron: "37 21 * * *"   # heure d'hiver
   workflow_dispatch:
 jobs:
   recap:
     runs-on: ubuntu-latest
     steps:
-      - name: heure
+      - name: saison       # choisit le cron de la saison, jamais l'heure réelle : un démarrage en retard serait annulé
         id: h
+        env:
+          CRON: ${{ github.event.schedule }}
         run: |
-          [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ "$(TZ=Europe/Paris date +%H)" = 23 ] || echo "skip=1" >> "$GITHUB_OUTPUT"
+          case "$CRON $(TZ=Europe/Paris date +%z)" in
+            "37 20 * * * +0100"|"37 21 * * * +0200") echo "skip=1" >> "$GITHUB_OUTPUT" ;;
+          esac
       - uses: actions/checkout@v4
         if: steps.h.outputs.skip != '1'
       - run: python3 ebay_pokemon.py

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ventes de cartes Pokémon vintage</title>
+<style>
+:root{color-scheme:light dark;--fond:light-dark(#f6f5f1,#17181b);--bloc:light-dark(#fff,#212327);--texte:light-dark(#1d1f23,#ecebe7);--doux:light-dark(#62656d,#a2a5ad);--trait:light-dark(#dddbd3,#363940);--accent:light-dark(#a3271f,#ff8f7d)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);color:var(--texte);font:15px/1.45 system-ui,sans-serif}
+main{max-width:1180px;margin:auto;padding:24px 16px 48px}
+h1{font-size:26px;margin:0 0 4px}
+p{margin:0 0 16px}.doux{color:var(--doux)}a{color:var(--accent)}
+form{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;background:var(--bloc);border:1px solid var(--trait);border-radius:10px;padding:16px}
+label{display:grid;gap:4px;font-size:13px;color:var(--doux);min-width:0}
+input,select,button{font:inherit;color:var(--texte);background:var(--fond);border:1px solid var(--trait);border-radius:6px;padding:8px;width:100%;min-width:0}
+button{cursor:pointer;width:auto}button:disabled{opacity:.45;cursor:default}
+form button{align-self:end}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#etat{margin:16px 0 8px;min-height:1.4em}
+.cadre{overflow-x:auto;background:var(--bloc);border:1px solid var(--trait);border-radius:10px}
+table{border-collapse:collapse;width:100%}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--trait);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.carte{white-space:normal;min-width:170px;font-weight:600}td.carte span{display:block;font-weight:400;font-size:13px;color:var(--doux)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+th{font-size:13px;color:var(--doux);font-weight:600}
+th button{background:none;border:0;padding:0;color:inherit;font-weight:inherit}
+img{display:block;width:44px;height:74px;object-fit:contain}
+nav{display:flex;gap:12px;align-items:center;margin:14px 0 32px}
+code,pre{font:13px/1.5 ui-monospace,monospace}pre{background:var(--bloc);border:1px solid var(--trait);border-radius:10px;padding:14px;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>Ventes de cartes Pokémon vintage</h1>
+<p class="doux">Ventes conclues sur Graded Card Center : Wizards (FR, EN, JP) et Original Era japonais. Mise à jour chaque nuit.</p>
+
+<form id="filtres">
+  <label>Carte<input name="carte" type="search" placeholder="Dracaufeu"></label>
+  <label>Numéro<input name="carte_id" type="search" placeholder="4/102"></label>
+  <label>Série<select name="serie"></select></label>
+  <label>Langue<select name="langue"></select></label>
+  <label>Société<select name="societe_gradation"></select></label>
+  <label>Note<select name="note"></select></label>
+  <label>Édition<select name="edition"></select></label>
+  <label>Prix min (€)<input name="min" type="number" min="0" step="any"></label>
+  <label>Prix max (€)<input name="max" type="number" min="0" step="any"></label>
+  <label>Vendu depuis<input name="depuis" type="date"></label>
+  <button type="reset">Effacer les filtres</button>
+</form>
+
+<p id="etat" role="status"></p>
+<div class="cadre"><table>
+  <thead><tr>
+    <th></th>
+    <th data-tri="carte"><button type="button">Carte</button></th>
+    <th>Langue</th><th>Édition</th><th>Gradation</th>
+    <th data-tri="montant" class="num"><button type="button">Prix</button></th>
+    <th data-tri="date_vente"><button type="button">Vendu le</button></th>
+    <th>Annonce</th>
+  </tr></thead>
+  <tbody id="lignes"></tbody>
+</table></div>
+<nav aria-label="Pages"><button type="button" id="prec">Précédent</button><span id="page"></span><button type="button" id="suiv">Suivant</button></nav>
+
+<h2>API</h2>
+<p>Lecture libre, au format JSON. La clé ci-dessous est publique. Cette requête correspond aux filtres affichés :</p>
+<pre id="exemple"></pre>
+<p class="doux">1 000 lignes maximum par appel : ajoutez <code>&amp;offset=1000</code> pour la suite.
+Autres exemples et liste des colonnes dans le <a href="https://github.com/clemtoon/vinted-pokemon#api-publique">README</a>.</p>
+</main>
+
+<script>
+const API = "https://kgxxqzmpqseaukqybikt.supabase.co/rest/v1/";
+const CLE = "sb_publishable_MCrPiyRtaoLVGOaCpLfQWQ_2EeBnpuU"; // clé publique : la base n'autorise que la lecture
+const PAR_PAGE = 50, LISTES = ["serie", "langue", "societe_gradation", "note", "edition"];
+const LANGUES = {French: "Français", English: "Anglais", Japanese: "Japonais"};
+const $ = id => document.getElementById(id), form = $("filtres");
+const euros = new Intl.NumberFormat("fr-FR", {style: "currency", currency: "EUR"}), nombre = new Intl.NumberFormat("fr-FR");
+let page = 0, tri = "date_vente", sens = "desc", appel = 0, attente;
+
+function requete() {
+  const f = Object.fromEntries(new FormData(form)), q = new URLSearchParams();
+  // "e" devient "_" (n'importe quel caractère) : "salameche" trouve "Salamèche"
+  const contient = t => "*" + t.trim().replace(/[*%_\\]/g, "").replace(/[eéèêë]/gi, "_") + "*";
+  if (f.carte.trim()) q.append("carte", "ilike." + contient(f.carte));
+  if (f.carte_id.trim()) q.append("carte_id", "ilike." + f.carte_id.trim().replace(/[*%_\\#]/g, "") + "*");
+  for (const c of LISTES) if (f[c]) q.append(c, "eq." + f[c]);
+  if (f.min) q.append("montant", "gte." + f.min);
+  if (f.max) q.append("montant", "lte." + f.max);
+  if (f.depuis) q.append("date_vente", "gte." + f.depuis);
+  q.append("order", `${tri}.${sens},id`);
+  return q;
+}
+async function lire(chemin, entetes) {
+  const r = await fetch(API + chemin, {headers: {apikey: CLE, ...entetes}});
+  if (!r.ok) throw new Error("erreur " + r.status);
+  return r;
+}
+function cellule(tr, contenu, classe) {
+  const td = tr.insertCell();
+  td.append(contenu ?? "");
+  if (classe) td.className = classe;
+  return td;
+}
+function ligne(v) {
+  const tr = document.createElement("tr"), img = new Image(), a = document.createElement("a"), detail = document.createElement("span");
+  img.loading = "lazy"; img.alt = ""; if (v.image_url) img.src = v.image_url;
+  cellule(tr, img);
+  detail.textContent = [v.serie, v.carte_id, v.rarete].filter(Boolean).join(" · ");
+  cellule(tr, v.carte, "carte").append(detail);
+  cellule(tr, LANGUES[v.langue] ?? v.langue);
+  cellule(tr, v.edition);
+  cellule(tr, [v.societe_gradation, v.note].filter(Boolean).join(" "));
+  cellule(tr, euros.format(v.montant), "num");
+  cellule(tr, new Date(v.date_vente).toLocaleDateString("fr-FR"));
+  a.href = v.url; a.textContent = "Voir"; a.target = "_blank"; a.rel = "noopener";
+  a.setAttribute("aria-label", "Voir l'annonce " + v.carte);
+  cellule(tr, a);
+  return tr;
+}
+async function afficher() {
+  const n = ++appel, q = requete();
+  $("exemple").textContent = `curl "${API}gcc_ventes?${q}" \\\n  -H "apikey: ${CLE}"`;
+  document.querySelectorAll("th[data-tri]").forEach(th => th.dataset.tri === tri
+    ? th.setAttribute("aria-sort", sens === "asc" ? "ascending" : "descending") : th.removeAttribute("aria-sort"));
+  document.querySelectorAll("th[data-tri] button").forEach(b => b.textContent = b.textContent.replace(/ [↑↓]$/, "")
+    + (b.parentNode.dataset.tri === tri ? (sens === "asc" ? " ↑" : " ↓") : ""));
+  $("etat").textContent = "Chargement…";
+  try {
+    const r = await lire(`gcc_ventes?${q}&limit=${PAR_PAGE}&offset=${page * PAR_PAGE}`, {Prefer: "count=exact"});
+    const ventes = await r.json(), total = +r.headers.get("content-range").split("/")[1];
+    if (n !== appel) return; // une recherche plus récente est partie
+    $("lignes").replaceChildren(...ventes.map(ligne));
+    $("etat").textContent = total ? `${nombre.format(total)} vente${total > 1 ? "s" : ""}` : "Aucune vente ne correspond à ces filtres.";
+    $("page").textContent = `Page ${page + 1} sur ${nombre.format(Math.max(1, Math.ceil(total / PAR_PAGE)))}`;
+    $("prec").disabled = !page; $("suiv").disabled = (page + 1) * PAR_PAGE >= total;
+  } catch (e) {
+    if (n !== appel) return;
+    $("lignes").replaceChildren();
+    $("etat").textContent = `Impossible de charger les ventes (${e.message}). Rechargez la page.`;
+  }
+}
+async function remplirListes() {
+  for (const c of LISTES) form[c].add(new Option("Toutes", ""));
+  try {
+    const valeurs = await (await lire("gcc_ventes_filtres?order=valeur")).json();
+    valeurs.sort((a, b) => a.champ === "note" ? (parseFloat(b.valeur) || 0) - (parseFloat(a.valeur) || 0) : 0);
+    for (const v of valeurs) form[v.champ].add(new Option(`${LANGUES[v.valeur] ?? v.valeur} (${nombre.format(v.ventes)})`, v.valeur));
+  } catch { /* afficher() signale déjà la panne */ }
+}
+const relancer = () => { page = 0; clearTimeout(attente); attente = setTimeout(afficher, 300); };
+form.addEventListener("input", relancer);
+form.addEventListener("reset", relancer);
+form.addEventListener("submit", e => { e.preventDefault(); relancer(); });
+$("prec").onclick = () => { page--; afficher(); };
+$("suiv").onclick = () => { page++; afficher(); };
+document.querySelectorAll("th[data-tri] button").forEach(b => b.onclick = () => {
+  const c = b.parentNode.dataset.tri;
+  if (c === tri) sens = sens === "asc" ? "desc" : "asc"; else { tri = c; sens = c === "carte" ? "asc" : "desc"; }
+  page = 0; afficher();
+});
+remplirListes(); afficher();
+</script>
+</body>
+</html>
