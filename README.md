@@ -1,4 +1,4 @@
-# pokemon-price
+# pokemon-prices
 Scrapers de bonnes affaires sur les cartes Pokémon gradées. Source actuelle : **gradedcardcenter.com** (`gcc_wizards.py`).
 L'ancien watcher Vinted est dans l'historique git (commit `ce36259`).
 
@@ -24,11 +24,11 @@ Secret en plus : `SUPABASE_KEY` (Supabase > Project Settings > API Keys > Secret
 Test : `python3 test_gcc_ventes.py`.
 
 ## Page de consultation (`docs/index.html`)
-https://clemtoon.github.io/pokemon-price/ : filtres par carte, numéro, série, langue, société, note, édition, prix et date.
+https://clemtoon.github.io/pokemon-prices/ : filtres par carte, numéro, série, langue, société, note, édition, prix et date.
 Activation (une fois) : Settings > Pages > Deploy from a branch > `main` / `/docs`.
 
 ## API publique
-Documentation interactive : https://clemtoon.github.io/pokemon-price/api.html (description OpenAPI pour les autres applis : `/openapi.json`).
+Documentation interactive : https://clemtoon.github.io/pokemon-prices/api.html (description OpenAPI pour les autres applis : `/openapi.json`).
 Lecture seule, JSON, utilisable depuis un navigateur ou un serveur. La clé est publique (la base refuse toute écriture avec elle).
 
 ```bash
