@@ -1,0 +1,431 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "API Ventes Pokémon vintage",
+  "version": "1.0.0",
+  "description": "Ventes conclues sur Graded Card Center : cartes Wizards (FR, EN, JP) et Original Era japonais, mises à jour chaque nuit.\n\n**Lecture seule.** Envoyez la clé publique dans l'en-tête `apikey`.\n\n**Filtres** : `colonne=opérateur.valeur` avec `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `ilike`, `in.(a,b)`, `is.null`. Toutes les colonnes sont filtrables."
+ },
+ "servers": [
+  {
+   "url": "https://kgxxqzmpqseaukqybikt.supabase.co/rest/v1"
+  }
+ ],
+ "security": [
+  {
+   "cle": []
+  }
+ ],
+ "paths": {
+  "/gcc_ventes": {
+   "get": {
+    "tags": [
+     "Ventes"
+    ],
+    "summary": "Lister et filtrer les ventes",
+    "parameters": [
+     {
+      "name": "carte",
+      "in": "query",
+      "description": "Nom de la carte. `ilike.*texte*` ignore la casse (pas les accents : `_` remplace un caractère). Exemple : `ilike.*dracaufeu*`",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "carte_id",
+      "in": "query",
+      "description": "Numéro dans la série. Exemple : `eq.4/102`",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "serie",
+      "in": "query",
+      "description": "Set. Exemple : `eq.Jungle`",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "langue",
+      "in": "query",
+      "description": "`eq.French`, `eq.English` ou `eq.Japanese`. Exemple : `eq.French`",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "societe_gradation",
+      "in": "query",
+      "description": "Société de gradation (PSA, PCA, CCC, CGC, BGS...). Exemple : `eq.PSA`",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "note",
+      "in": "query",
+      "description": "Note (texte). Plusieurs : `in.(8,9,10)`. Exemple : `eq.9`",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "edition",
+      "in": "query",
+      "description": "Édition. Exemple : `eq.Edition 1`",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "montant",
+      "in": "query",
+      "description": "Prix en euros : `gte.`, `lte.`, `eq.`. Exemple : `gte.50`",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "date_vente",
+      "in": "query",
+      "description": "Date de vente ISO 8601. Exemple : `gte.2026-01-01`",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "select",
+      "in": "query",
+      "description": "Colonnes à renvoyer, séparées par des virgules. Exemple : `carte,note,montant,date_vente`",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "order",
+      "in": "query",
+      "description": "Tri : `colonne.asc` ou `colonne.desc`. Exemple : `date_vente.desc`",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "description": "Nombre de lignes (1000 maximum).",
+      "schema": {
+       "type": "integer",
+       "default": 20,
+       "maximum": 1000
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "description": "Lignes à sauter (pagination).",
+      "schema": {
+       "type": "integer",
+       "minimum": 0
+      }
+     },
+     {
+      "name": "Prefer",
+      "in": "header",
+      "description": "`count=exact` : le total est renvoyé dans l'en-tête `Content-Range`.",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "count=exact"
+       ]
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "headers": {
+       "Content-Range": {
+        "description": "ex. 0-19/18170",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Vente"
+         }
+        }
+       }
+      }
+     },
+     "206": {
+      "description": "Page partielle (avec Prefer: count=exact)"
+     },
+     "400": {
+      "description": "Filtre invalide"
+     },
+     "401": {
+      "description": "Clé absente ou refusée"
+     }
+    }
+   }
+  },
+  "/gcc_ventes_filtres": {
+   "get": {
+    "tags": [
+     "Référentiel"
+    ],
+    "summary": "Valeurs possibles des filtres, avec leur nombre de ventes",
+    "parameters": [
+     {
+      "name": "champ",
+      "in": "query",
+      "description": "serie, langue, societe_gradation, note ou edition. Exemple : `eq.serie`",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "order",
+      "in": "query",
+      "description": "Tri : `colonne.asc` ou `colonne.desc`. Exemple : `date_vente.desc`",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "description": "Nombre de lignes (1000 maximum).",
+      "schema": {
+       "type": "integer",
+       "default": 20,
+       "maximum": 1000
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "description": "Lignes à sauter (pagination).",
+      "schema": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "headers": {
+       "Content-Range": {
+        "description": "ex. 0-19/18170",
+        "schema": {
+         "type": "string"
+        }
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Filtre"
+         }
+        }
+       }
+      }
+     },
+     "206": {
+      "description": "Page partielle (avec Prefer: count=exact)"
+     },
+     "400": {
+      "description": "Filtre invalide"
+     },
+     "401": {
+      "description": "Clé absente ou refusée"
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "securitySchemes": {
+   "cle": {
+    "type": "apiKey",
+    "in": "header",
+    "name": "apikey",
+    "description": "Clé publique : sb_publishable_MCrPiyRtaoLVGOaCpLfQWQ_2EeBnpuU"
+   }
+  },
+  "schemas": {
+   "Vente": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "carte": {
+      "type": "string"
+     },
+     "carte_id": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "ex. 4/102"
+     },
+     "serie": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "extension": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Wizards ou Original Era"
+     },
+     "langue": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "French, English, Japanese"
+     },
+     "annee": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "edition": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "rarete": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "variante": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "societe_gradation": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "note": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "note_details": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "num_certificat": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "population": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "date_vente": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "fin_enchere": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     },
+     "montant": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "description": "euros"
+     },
+     "type_vente": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "nb_offres": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "item_id": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "uuid"
+     },
+     "url": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "uri"
+     },
+     "image_url": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "uri"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time"
+     }
+    }
+   },
+   "Filtre": {
+    "type": "object",
+    "properties": {
+     "champ": {
+      "type": "string"
+     },
+     "valeur": {
+      "type": "string"
+     },
+     "ventes": {
+      "type": "integer"
+     }
+    }
+   }
+  }
+ }
+}

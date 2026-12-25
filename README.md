@@ -28,6 +28,7 @@ https://clemtoon.github.io/vinted-pokemon/ : filtres par carte, numéro, série,
 Activation (une fois) : Settings > Pages > Deploy from a branch > `main` / `/docs`.
 
 ## API publique
+Documentation interactive : https://clemtoon.github.io/vinted-pokemon/api.html (description OpenAPI pour les autres applis : `/openapi.json`).
 Lecture seule, JSON, utilisable depuis un navigateur ou un serveur. La clé est publique (la base refuse toute écriture avec elle).
 
 ```bash
