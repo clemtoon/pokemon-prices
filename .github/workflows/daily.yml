@@ -21,7 +21,6 @@ jobs:
       - run: python3 gcc_wizards.py
         if: steps.h.outputs.skip != '1'
         env:
-          GCC_COOKIE: ${{ secrets.GCC_COOKIE }}
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
           MAIL_TO: ${{ secrets.MAIL_TO }}

@@ -2,8 +2,8 @@
 """Enchères Wizards FR sur gradedcardcenter.com -> mail quotidien avec flag 'bonne affaire'.
 
 Bonne affaire = prix actuel <= SEUIL x médiane des dernières ventes de la même carte, notes ±1,
-toutes sociétés de gradation confondues. Les prix des ventes exigent un compte : cookie dans GCC_COOKIE.
-Env : GCC_COOKIE, SMTP_USER, SMTP_PASS, MAIL_TO (sans SMTP_USER -> affiche au lieu d'envoyer), HEURES (déf. 48), SEUIL (déf. 0.8)
+toutes sociétés de gradation confondues, lues dans la table gcc_ventes (voir gcc_ventes.py).
+Env : SMTP_USER, SMTP_PASS, MAIL_TO (sans SMTP_USER -> affiche au lieu d'envoyer), HEURES (déf. 48), SEUIL (déf. 0.8)
 """
 import json, os, smtplib, statistics, time, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
@@ -12,7 +12,9 @@ from zoneinfo import ZoneInfo
 
 API = "https://api.gradedcardcenter.com"
 HEURES, SEUIL = float(os.environ.get("HEURES", 48)), float(os.environ.get("SEUIL", 0.8))
-H = {"User-Agent": "Mozilla/5.0", **({"Cookie": os.environ["GCC_COOKIE"]} if os.environ.get("GCC_COOKIE") else {})}
+H = {"User-Agent": "Mozilla/5.0"}
+TABLE = "https://kgxxqzmpqseaukqybikt.supabase.co/rest/v1/gcc_ventes"
+CLE_PUBLIQUE = "sb_publishable_MCrPiyRtaoLVGOaCpLfQWQ_2EeBnpuU"  # lecture seule
 now = datetime.now(timezone.utc)
 PERIMETRE = {("Wizards", "French"), ("Original Era", "Japanese"), ("Wizards", "English"), ("Wizards", "Italian")}  # Original Era = vintage japonais (1996+)
 DRAPEAU = {"French": "🇫🇷", "Japanese": "🇯🇵", "English": "🇬🇧", "Italian": "🇮🇹"}
@@ -49,33 +51,31 @@ def wanted(r):
     h = (datetime.fromisoformat(r["endTime"].replace("Z", "+00:00")) - now).total_seconds() / 3600
     return ((c.get("extension"), c.get("language")) in PERIMETRE and 0 < h <= HEURES)
 
-_cache = {}
 def ventes(r):
-    """Prix des ventes récentes (180 j) de la même carte, notes ±1, toutes sociétés. None si prix masqués."""
-    it = r["item"]
-    key = it["id"]
-    if key in _cache:
-        return _cache[key]
+    """Prix des ventes (365 j) de la même carte (série, numéro, langue, édition), notes ±1, toutes sociétés. Source : table gcc_ventes."""
+    it, c = r["item"], r["item"]["collectible"]
+    ref = (c.get("reference") or "").lstrip("#")
     try:
-        g0 = float(it["grade"] or "x")
+        note = float((it["grade"] or "x").rstrip("+"))
     except ValueError:
-        return _cache.setdefault(key, [])
-    base = get(f"/items/{it['id']}/sales-history")
-    if not base.get("canViewPrices"):
-        return _cache.setdefault(key, None)
-    prix, vus = [], set()
-    for o in base["options"]["grades"]:
+        return []
+    if not ref or not c.get("set"):
+        return []
+    q = dict(select="montant,note", serie=f'eq.{c["set"]}', carte_id=f"eq.{ref}", langue=f'eq.{c["language"]}',
+             edition=f'eq.{c["edition"]}' if c.get("edition") else "is.null",  # Edition 1 et Unlimited n'ont pas la même cote
+             date_vente=f"gte.{now - timedelta(days=365):%Y-%m-%d}", order="date_vente.desc", limit=1000)
+    req = urllib.request.Request(f"{TABLE}?{urllib.parse.urlencode(q)}", headers={"apikey": CLE_PUBLIQUE})
+    return comparables(json.load(urllib.request.urlopen(req, timeout=25)), note)
+
+def comparables(lignes, note):
+    prix = []
+    for v in lignes:
         try:
-            ok = abs(float(o["grade"]) - g0) <= 1
-        except ValueError:
-            continue
-        for soc in o["gradingCompanies"] if ok else []:
-            q = dict(gradingCompany=soc, grade=o["grade"], **({"gradeDetails": o["gradeDetails"]} if o.get("gradeDetails") else {}))
-            for s in get(f"/items/{it['id']}/sales-history", **q).get("latestSales", []):
-                sold = datetime.fromisoformat(s["soldAt"].replace("Z", "+00:00"))
-                if s["id"] not in vus and s["price"] and now - sold < timedelta(days=180):
-                    vus.add(s["id"]); prix.append(s["price"])
-    return _cache.setdefault(key, prix)
+            if abs(float(v["note"].rstrip("+")) - note) <= 1:
+                prix.append(v["montant"])
+        except (AttributeError, ValueError):  # notes non chiffrées : "A", "Auth"...
+            pass
+    return prix
 
 def carte(x):
     pct = f'-{round(100 * (1 - x["prix"] / x["med"]))} %' if x["med"] and x["prix"] < x["med"] else ""
@@ -101,7 +101,7 @@ def page(rows):
             f'<div style="font-family:Arial,sans-serif;background:#111827;color:#fff;border-radius:12px;padding:16px"><div style="font-size:20px;font-weight:bold">Enchères GCC · Wizards 🇫🇷 🇬🇧 🇮🇹 &amp; vintage JP 🇯🇵</div>'
             f'<div style="font-size:14px;margin-top:4px;color:#d1d5db">{len(rows)} enchères finissent sous {HEURES:.0f} h · <b style="color:#4ade80">{len(deals)} bonne{"s" if len(deals) > 1 else ""} affaire{"s" if len(deals) > 1 else ""}</b></div></div>'
             + bloc("🔥 Bonnes affaires", deals) + bloc("Autres enchères qui se terminent", [x for x in rows if not x["deal"]])
-            + '<div style="font-family:Arial,sans-serif;font-size:11px;color:#9ca3af;text-align:center;margin-top:12px">Bonne affaire = prix actuel ≤ ' + f'{SEUIL:.0%}' + ' de la médiane des ventes des 180 derniers jours. Le prix actuel peut encore monter.</div></div></div>')
+            + '<div style="font-family:Arial,sans-serif;font-size:11px;color:#9ca3af;text-align:center;margin-top:12px">Bonne affaire = prix actuel ≤ ' + f'{SEUIL:.0%}' + ' de la médiane des ventes des 365 derniers jours. Le prix actuel peut encore monter.</div></div></div>')
 
 def main():
     rows = []
@@ -116,7 +116,7 @@ def main():
         rows.append(dict(lang=DRAPEAU[it["collectible"]["language"]], img=f'https://cdn.gradedcardcenter.com/image/width=300,fit=contain,format=jpeg,quality=80/{it["rectoImageKey"]}',
                          fin=(datetime.fromisoformat(r["endTime"].replace("Z", "+00:00")).astimezone(ZoneInfo("Europe/Paris"))).strftime("%d/%m %H:%M"), h=(datetime.fromisoformat(r["endTime"].replace("Z", "+00:00")) - now).total_seconds() / 3600,
                          titre=it["title"], note=f'{it["gradingCompany"]} {it["grade"]}', prix=p, offres=r["bidsNumber"],
-                         med=med, n=len(v or []), deal=bool(med and p <= SEUIL * med and len(v) >= 2),
+                         med=med, n=len(v or []), deal=bool(med and p <= SEUIL * med ),
                          url=f'https://gradedcardcenter.com/item/{r["id"]}'))
     rows = [x for x in rows if x["deal"] or x["lang"] not in SEULEMENT_SI_DEAL]
     rows.sort(key=lambda x: (not x["deal"], x["h"]))

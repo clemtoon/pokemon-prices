@@ -4,10 +4,9 @@ L'ancien watcher Vinted est dans l'historique git (commit `ce36259`).
 
 ## GCC : enchères Wizards / vintage
 Mail chaque soir vers 23h (Paris ; GitHub peut démarrer avec plusieurs heures de retard) des enchères qui finissent bientôt : Wizards 🇫🇷 🇬🇧 🇮🇹 et vintage japonais 🇯🇵 (Original Era).
-🇬🇧 et 🇮🇹 n'apparaissent que si 🔥 bonne affaire = prix actuel ≤ 80 % de la médiane des ventes des 180 derniers jours (notes ±1, toutes sociétés).
+🇬🇧 et 🇮🇹 n'apparaissent que si 🔥 bonne affaire = prix actuel ≤ 80 % de la médiane des ventes des 365 derniers jours (table `gcc_ventes`, même série, numéro, langue et édition) (notes ±1, toutes sociétés).
 
 Secrets du repo (Settings > Secrets and variables > Actions) :
-- `GCC_COOKIE` : en-tête Cookie copié depuis DevTools > Network (requête vers api.gradedcardcenter.com) une fois connecté. Expire : à renouveler. Sans lui, pas de flag.
 - `SMTP_USER`, `SMTP_PASS` (mot de passe d'application Gmail), `MAIL_TO` (facultatif, défaut `SMTP_USER`).
 
 Test : onglet Actions > « Récap enchères GCC » > Run workflow. Réglages : `HEURES` (déf. 48), `SEUIL` (déf. 0,8).
@@ -19,7 +18,7 @@ Les mots-clés (`LOTS`, `UNITES`) et filtres (`EXCLURE`) sont en haut du script.
 
 ## Ventes GCC -> Supabase (`gcc_ventes.py`)
 Chaque nuit, copie dans la table `gcc_ventes` (projet Supabase `whatstock`) les ventes conclues sur GCC : cartes Wizards FR/EN/JP et Original Era JP.
-Le 1er passage charge tout l'historique (depuis mars 2024), les suivants seulement les nouveautés. Pas besoin de `GCC_COOKIE`.
+Le 1er passage charge tout l'historique (depuis mars 2024), les suivants seulement les nouveautés.
 Secret en plus : `SUPABASE_KEY` (Supabase > Project Settings > API Keys > Secret key, `sb_secret_...`). Elle ouvre tout le projet : uniquement dans les secrets GitHub.
 Test : `python3 test_gcc_ventes.py`.
 
