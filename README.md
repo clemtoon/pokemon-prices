@@ -22,6 +22,13 @@ Le 1er passage charge tout l'historique (depuis mars 2024), les suivants seuleme
 Secret en plus : `SUPABASE_KEY` (Supabase > Project Settings > API Keys > Secret key, `sb_secret_...`). Elle ouvre tout le projet : uniquement dans les secrets GitHub.
 Test : `python3 test_gcc_ventes.py`.
 
+## Ventes eBay -> Supabase (`ebay_ventes.py`)
+Chaque nuit, cherche les enchères eBay.fr de toutes les cartes Wizards FR (`cartes_wizards.json`, noms TCGdex), les suit dans la table privée `ebay_ventes`, puis note le prix final une fois closes.
+Pas d'historique avant le premier passage, ni lots, ni achats immédiats, ni promos. `statut = perdue` : eBay ne montrait plus l'annonce, le prix final est inconnu.
+Activation (une fois) : exécuter `ebay_ventes.sql` dans Supabase. Mêmes secrets que ci-dessus (`EBAY_*`, `SUPABASE_KEY`).
+Prix d'une carte par état ou note : `select * from ebay_prix where carte ilike 'ectoplasma' and serie = 'Fossile';`
+Test : `python3 test_ebay_ventes.py`.
+
 ## Page de consultation (`docs/index.html`)
 https://clemtoon.github.io/pokemon-prices/ : filtres par carte, numéro, série, langue, société, note, édition, prix et date.
 Activation (une fois) : Settings > Pages > Deploy from a branch > `main` / `/docs`.

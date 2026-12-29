@@ -19,9 +19,9 @@ FILTRE = json.dumps({
                         "dc32901f-9398-4596-a4c4-a928fba08f9d"]},    # JP
 })
 
-def supabase(methode, params, corps=None):
+def supabase(methode, params, corps=None, table=TABLE):
     cle = os.environ["SUPABASE_KEY"].strip()
-    r = urllib.request.Request(TABLE + params, method=methode, data=json.dumps(corps).encode() if corps else None,
+    r = urllib.request.Request(table + params, method=methode, data=json.dumps(corps).encode() if corps else None,
         headers={"apikey": cle, "Authorization": f"Bearer {cle}", "Content-Type": "application/json",
                  "Prefer": "resolution=merge-duplicates,return=minimal"})
     try:

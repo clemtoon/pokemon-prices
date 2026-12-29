@@ -1,0 +1,17 @@
+name: Suivi enchères eBay
+on:
+  schedule:
+    - cron: "47 2 * * *"   # chaque nuit
+  workflow_dispatch:
+concurrency: ventes-ebay
+jobs:
+  suivi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 ebay_ventes.py
+        env:
+          EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
+          EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
