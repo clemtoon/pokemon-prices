@@ -21,6 +21,7 @@ UNITES = ["pokemon holo wizards français", "pokemon édition 1 français", "pok
 EXCLURE = re.compile(r"proxy|custom|repro|fake|japonais|japanese|korean|chinese|\banglais\b|\bpsa\b|\bcgc\b|\bbgs\b|\bpca\b", re.I)  # ni proxys ni langues hors FR ; gradées à part (GCC)
 EST_LOT = re.compile(r"\blots?\b|\b\d{2,}\s*cartes|\bbundle\b|\bcollection\b", re.I)
 EST_RARE = re.compile(r"holo|\brare\b|\brares\b|1[èe]re [ée]dition|[ée]dition 1|\b1st\b|shadowless", re.I)
+HOLO_OU_RARE = re.compile(r"(?<!non )(?<!non-)holo|\brares?\b", re.I)  # sans l'édition 1, qui laisserait passer les communes
 ENERGIE = re.compile(r"[ée]nergi?e|energy", re.I)
 NUMERO = re.compile(r"(?<!\d)\d{1,3}\s?/\s?(\d{2,3})(?!\d)")
 # totaux des sets Wizards (Base 102, Jungle 64, Fossile 62, Base 2 130, Team Rocket 82, Gym 132, Neo 111/75/64/113, Legendary 110, Aquapolis 147, Skyridge 144 ; Expedition 165 omis car identique à EV 151)
@@ -80,6 +81,10 @@ def garde(titre, desc=""):
         return False
     return lot or bool(EST_RARE.search(texte) or SETS_WIZARDS.search(titre))
 
+def belle_carte(titre):
+    """Holo ou rare à l'unité : son enchère est gardée même sous PRIX_MIN, le prix peut encore monter."""
+    return bool(HOLO_OU_RARE.search(titre)) and not EST_LOT.search(titre) and not COMMUNE.search(titre)
+
 def normalise(it):
     p = it.get("currentBidPrice") or it["price"]
     fin = it.get("itemEndDate")
@@ -95,7 +100,7 @@ def collecte(tok):
             for it in search(tok, q, filtre, tri):
                 if it["itemId"] not in vus and garde(it["title"], it.get("shortDescription", "")):
                     vus.add(it["itemId"])
-                    if (x := normalise(it))["prix"] > PRIX_MIN:
+                    if (x := normalise(it))["prix"] > PRIX_MIN or dest is encheres and belle_carte(it["title"]):
                         dest.append(x)
     encheres.sort(key=lambda x: x["fin"])
     directs.sort(key=lambda x: x["prix"])
