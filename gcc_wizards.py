@@ -83,14 +83,13 @@ def carte(x):
     haut = f'{x["lang"]} {charte.pastille(x["note"])}'
     if x["deal"]:
         haut += " " + charte.pastille(f'-{round(100 * (1 - x["prix"] / x["med"]))} %', charte.VERT, "#fff")
-    ref = f'Médiane <b style="color:{charte.ENCRE}">{x["med"]:.0f} €</b> ({x["n"]} ventes, notes ±1)' if x["med"] else "Pas assez de ventes comparables"
+    ref = f'Médiane <b style="color:{charte.ENCRE}">{x["med"]:.0f} €</b> ({charte.compte(x["n"], "vente")}, notes ±1)' if x["med"] else "Pas assez de ventes comparables"
     return charte.carte(x["url"], x["img"], x["titre"], f'{x["prix"]:.0f} €', haut=haut,
-                        details=f'<div style="margin-top:8px">{x["offres"]} offres · {ref}</div>', fin=f'Fin {x["fin"]} (dans {x["h"]:.0f} h)')
+                        details=f'<div style="margin-top:8px">{charte.compte(x["offres"], "offre")} · {ref}</div>', fin=f'Fin {x["fin"]} (dans {x["h"]:.0f} h)')
 
 def page(rows):
     deals = [x for x in rows if x["deal"]]
-    s = "s" if len(deals) > 1 else ""
-    return charte.page("Enchères GCC", f'Wizards 🇫🇷 🇬🇧 🇮🇹 et vintage 🇯🇵<br>{len(rows)} enchères finissent sous {HEURES:.0f} h · <b style="color:{charte.VERT}">{len(deals)} bonne{s} affaire{s}</b>',
+    return charte.page("Enchères GCC", f'Wizards 🇫🇷 🇬🇧 🇮🇹 et vintage 🇯🇵<br>{charte.compte(len(rows), "enchère")} à moins de {HEURES:.0f} h de la fin · <b style="color:{charte.VERT}">{charte.compte(len(deals), "bonne affaire")}</b>',
                        charte.bloc("🔥 Bonnes affaires", [carte(x) for x in deals]) + charte.bloc("Autres enchères qui se terminent", [carte(x) for x in rows if not x["deal"]]),
                        f"Bonne affaire : prix actuel ≤ {SEUIL * 100:.0f} % de la médiane des ventes des 365 derniers jours. Le prix peut encore monter.<br>")
 
@@ -116,7 +115,7 @@ def main():
     texte = f'{len(rows)} enchères Wizards FR/JP/EN/IT finissant sous {HEURES:.0f}h ({sum(x["deal"] for x in rows)} bonnes affaires)\n\n' + "\n".join(map(ligne, rows))
     print(texte)
     if os.environ.get("SMTP_USER"):
-        m = EmailMessage(); m["Subject"] = f'GCC Wizards FR/JP/EN/IT : {sum(x["deal"] for x in rows)} bonnes affaires / {len(rows)} enchères'
+        m = EmailMessage(); m["Subject"] = f'GCC Wizards FR/JP/EN/IT : {charte.compte(sum(x["deal"] for x in rows), "bonne affaire")} / {charte.compte(len(rows), "enchère")}'
         m["From"], m["To"] = os.environ["SMTP_USER"], os.environ.get("MAIL_TO") or os.environ["SMTP_USER"]; m.set_content(texte); m.add_alternative(page(rows), subtype="html")
         with smtplib.SMTP_SSL("smtp.gmail.com", 465) as s:
             s.login(os.environ["SMTP_USER"], os.environ["SMTP_PASS"]); s.send_message(m)

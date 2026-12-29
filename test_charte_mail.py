@@ -10,4 +10,6 @@ assert "Achats immédiats (24 h)" not in mail  # pas de titre sans annonce
 y = dict(url="", img="", titre="Mewtwo", prix=60, offres=1, lang="🇫🇷", note="PSA 8", fin="30/12 21:00", h=20, n=4, med=100, deal=True)
 mail = g.page([y, {**y, "titre": "Lugia", "med": None, "deal": False}])
 assert "-40 %" in mail and "1 bonne affaire<" in mail and "Pas assez de ventes" in mail
+assert "2 enchères à" in mail and "1 offre ·" in mail and "(4 ventes," in mail
+assert "1 enchère à" in e.page([x], []) and "0 achat immédiat en" in e.page([x], []) and "2 achats immédiats en" in e.page([], [{**x, "fin": None}] * 2)
 print("ok")

@@ -109,11 +109,11 @@ def collecte(tok):
     return encheres, directs
 
 def carte(x):
-    fin = f'Fin {x["fin"].astimezone(ZoneInfo("Europe/Paris")):%d/%m %H:%M} · {x["offres"] or 0} offres' if x["fin"] else ""
+    fin = f'Fin {x["fin"].astimezone(ZoneInfo("Europe/Paris")):%d/%m %H:%M} · {charte.compte(x["offres"] or 0, "offre")}' if x["fin"] else ""
     return charte.carte(x["url"], x["img"], x["titre"], f'{x["prix"]:.2f} €'.replace(".", ","), haut=charte.pastille("Lot" if x["lot"] else "Unité"), fin=fin)
 
 def page(encheres, directs):
-    return charte.page("eBay · Wizards FR", f"{len(encheres)} enchères finissent sous {HEURES:.0f} h · {len(directs)} achats immédiats ajoutés en 24 h",
+    return charte.page("eBay · Wizards FR", f"{charte.compte(len(encheres), 'enchère')} à moins de {HEURES:.0f} h de la fin · {charte.compte(len(directs), 'achat immédiat')} en 24 h",
                        charte.bloc("Enchères qui se terminent", [carte(x) for x in encheres[:40]]) + charte.bloc("Achats immédiats (24 h)", [carte(x) for x in directs[:40]]))
 
 def main():
@@ -121,7 +121,7 @@ def main():
     texte = f"{len(encheres)} enchères / {len(directs)} achats immédiats\n\n" + "\n".join(f'{x["prix"]:.2f}€ {x["titre"]} {x["url"]}' for x in encheres + directs)
     print(texte)
     if os.environ.get("SMTP_USER"):
-        m = EmailMessage(); m["Subject"] = f"eBay Wizards FR : {len(encheres)} enchères, {len(directs)} achats immédiats"
+        m = EmailMessage(); m["Subject"] = f"eBay Wizards FR : {charte.compte(len(encheres), 'enchère')}, {charte.compte(len(directs), 'achat immédiat')}"
         m["From"], m["To"] = os.environ["SMTP_USER"], os.environ.get("MAIL_TO") or os.environ["SMTP_USER"]
         m.set_content(texte); m.add_alternative(page(encheres, directs), subtype="html")
         with smtplib.SMTP_SSL("smtp.gmail.com", 465) as s:

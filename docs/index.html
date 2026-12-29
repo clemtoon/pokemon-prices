@@ -35,8 +35,8 @@ button,input,select{font:inherit;color:inherit;min-width:0}a{color:var(--lien)}
 button{cursor:pointer;border:0;background:none;padding:0}button:disabled{opacity:.5}
 /* Toucher : tout s'enfonce aussitôt et remonte avec un léger rebond ; plus l'élément est grand, moins il rétrécit */
 button,.ed1,.plein,.leger,#ventes a{touch-action:manipulation;-webkit-user-select:none;user-select:none;transition:scale .35s var(--rebond),background-color .2s,color .2s,opacity .2s}
-:is(button,.plein,.leger):active{scale:.95;transition-duration:.08s}:is(.rond,.etat-carte,.echelle button):active{scale:.88}
-.ed1:active,.cartes button:active,.plus:active{scale:.97;transition-duration:.08s}
+:is(button,.plein,.leger):active{scale:.95;transition-duration:.08s}:is(.rond,.ed1,.etat-carte,.echelle button):active{scale:.88}
+.cartes button:active,.plus:active{scale:.97;transition-duration:.08s}
 #ventes a:active{scale:.98;opacity:.65;transition-duration:.1s;transition-delay:.06s} /* le délai évite un clignotement au défilement */
 nav button:active{scale:1}nav button:active img{scale:.88}
 :focus-visible{outline:3px solid var(--etiquette);outline-offset:2px;box-shadow:0 0 0 2px var(--encre)}
@@ -72,22 +72,21 @@ nav img{background:none;border-radius:0;filter:brightness(0);opacity:.42;transit
 .tampon{display:inline-block;width:27px;height:20px;fill:currentColor;stroke:none;vertical-align:-5px;color:var(--encre)}
 #rapides .tampon{width:43px;height:32px;color:inherit;vertical-align:middle}
 /* Édition et état (ou note) : en un geste */
-#rapides{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding-block:4px 6px}#rapide{display:flex;gap:5px}
-#rapides button{flex:1 1 0;min-height:44px;border-radius:9px;font-size:14px;font-weight:700;background:var(--voile)}
-.ed1{display:grid;place-items:center;min-height:46px;border-radius:99px;background:var(--voile);color:var(--doux-ciel);cursor:pointer;}
+#rapides{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding-block:4px 6px}#etats{display:flex;gap:5px}.sous{display:flex;justify-content:space-between;align-items:center}
+#rapides button{flex:1 1 0;min-height:44px;border-radius:9px;font-size:14px;font-weight:700}#rapides .effacer{flex:none;padding:0 4px;font-size:15px;color:var(--lien)}
+.ed1{display:grid;place-items:center;width:92px;height:44px;border-radius:99px;background:var(--voile);color:var(--doux-ciel);cursor:pointer}
 .ed1 input{position:absolute;opacity:0;pointer-events:none}.ed1:has(:checked){background:var(--accent);color:var(--sur)}.ed1:has(:checked) .tampon{animation:tamponner .38s var(--glisse)}@keyframes tamponner{0%{scale:1.9;rotate:-14deg;opacity:0}55%{scale:.86;rotate:3deg;opacity:1}}.ed1:has(:focus-visible){outline:3px solid var(--lien);outline-offset:2px}
-#rapides button[aria-pressed=true]{background:var(--accent);color:var(--sur)}
 #rapides .etat-carte{color:#fff!important;font-weight:800;background:var(--etat)!important}
-#rapide:has(.etat-carte[aria-pressed=true]) [aria-pressed=false]{opacity:.4}#rapides .etat-carte[aria-pressed=true]{box-shadow:0 0 0 2px var(--fond),0 0 0 4px var(--encre)}
+#etats:has([aria-pressed=true]) [aria-pressed=false]{opacity:.45}#rapides .etat-carte[aria-pressed=true]{box-shadow:0 0 0 2px var(--fond),0 0 0 4px var(--encre)}
 /* Réglette des notes : deux curseurs superposés, seules les poignées (28 px) prennent le doigt ; --bas et --haut : bornes, de 0 à 9 */
-.reglette{flex:1;min-width:0;background:var(--voile);border-radius:22px;padding:4px 10px}
+.reglette{background:var(--voile);border-radius:22px;padding:4px 10px}
 .reglette .piste{position:relative;height:38px}.reglette .piste::before,.reglette .piste::after{content:"";position:absolute;top:16px;height:6px;border-radius:99px;left:14px;right:14px;background:color-mix(in srgb,var(--encre) 16%,transparent)}
 .reglette .piste::after{right:auto;left:calc(14px + (100% - 28px)*var(--bas)/9);width:calc((100% - 28px)*(var(--haut) - var(--bas))/9);background:var(--accent)}
 .reglette input{position:absolute;z-index:1;inset:0;width:100%;height:38px;margin:0;background:none;-webkit-appearance:none;appearance:none;pointer-events:none;box-shadow:none!important}
 .reglette input::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:28px;height:28px;border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 1px 5px #0005;cursor:grab}
 .reglette input::-moz-range-thumb{pointer-events:auto;box-sizing:border-box;width:28px;height:28px;border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 1px 5px #0005;cursor:grab}
 .reglette input::-webkit-slider-thumb{transition:scale .3s var(--rebond)}.reglette input:active::-webkit-slider-thumb{scale:1.2}.reglette input:focus-visible::-webkit-slider-thumb{outline:3px solid var(--lien);outline-offset:2px}.reglette input:focus-visible::-moz-range-thumb{outline:3px solid var(--lien);outline-offset:2px}
-.reglette .echelle{display:flex;justify-content:space-between}#rapides .echelle button{flex:0 1 28px;min-height:32px;background:none;color:var(--doux-ciel)}#rapides .echelle button[aria-pressed=true]{background:none;color:var(--encre);font-weight:800}#rapides .echelle button[aria-pressed=false]{opacity:.6}
+.reglette .echelle{display:flex;justify-content:space-between}#rapides .echelle button{flex:0 1 28px;min-height:32px;color:var(--doux-ciel)}#rapides .echelle button[aria-pressed=true]{color:var(--encre);font-weight:800}#rapides .echelle button[aria-pressed=false]{opacity:.6}
 /* états aux couleurs proches de celles de Cardmarket */
 .etat-carte{--etat:var(--doux);justify-self:start;border-radius:6px;padding:1px 7px;font-size:13px;font-weight:800;color:#fff;background:var(--etat)}
 .MT{--etat:#0d7490}.NM{--etat:#1c7a42}.EX{--etat:#5a7318}.TBE{--etat:#786a00}.GD{--etat:#946100}.LP{--etat:#b34f00}.PL{--etat:#c2375c}.PO{--etat:#9c1629}
@@ -129,7 +128,7 @@ dialog:not([open]){translate:0 100%;pointer-events:none}dialog:not([open])::back
 @media(min-width:640px){dialog:not([open]){translate:0 24px;opacity:0}@starting-style{dialog[open]{translate:0 24px;opacity:0}}}
 #avis{animation:monter .32s var(--glisse)}@keyframes monter{from{translate:0 40px;opacity:0}}
 @media(min-width:640px){dialog{margin:auto;border-radius:22px}}
-dialog h2{font-size:22px}dialog p{margin:6px 0 14px;overflow-wrap:anywhere}
+dialog h2{font-size:22px}dialog h2:focus{outline:0;box-shadow:none}dialog p{margin:6px 0 14px;overflow-wrap:anywhere}
 dialog .choix{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 18px}dialog .choix [aria-pressed=true]{background:var(--accent);color:var(--sur)}
 #vente{padding:0;max-height:96dvh;overflow:auto;overscroll-behavior:contain}
 .cadre{position:relative;background:var(--creux)}.photos{display:flex;height:min(54dvh,560px);overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}.photos::-webkit-scrollbar{display:none}.photos.fige{overflow:hidden}
@@ -143,7 +142,7 @@ dialog .choix{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 18
 #correction>button{width:100%}#correction .danger{color:var(--rouge);margin-bottom:8px}
 label{display:grid;gap:6px;font-size:14px;font-weight:650}
 :is(#reglages,#connexion) :is(select,input){width:100%;height:50px;border:1.5px solid var(--trait);border-radius:12px;background:var(--fond);padding:0 12px;font-size:16px;font-weight:400}
-#reglages .champs{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;margin:16px 0 22px}#reglages label:first-child:not([hidden])~.serie{grid-column:1/-1}
+#reglages .champs{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;margin:16px 0 22px}#reglages .serie{grid-column:1/-1}
 #reglages .champs .actif{border-color:var(--lien);font-weight:700}#reglages .fin{display:grid;grid-template-columns:1fr 2fr;gap:8px}
 #connexion{max-width:440px;margin:28px auto}#connexion h2{font-size:28px}#connexion p{margin:8px 0 18px}#connexion label{margin-bottom:14px}#connexion .erreur{color:var(--rouge);font-weight:650}#connexion button{width:100%}
 #avis{position:fixed;inset:auto 16px calc(var(--nav) + 12px);max-width:488px;margin:auto;z-index:2;background:var(--accent);color:var(--sur);border-radius:16px;padding:6px 6px 6px 18px;display:flex;justify-content:space-between;align-items:center;min-height:56px;font-weight:650}
@@ -159,11 +158,11 @@ footer{margin-top:36px}
 summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--lien);font-weight:700}
 pre{font:13px/1.5 ui-monospace,monospace;background:var(--creux);border-radius:12px;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere}
 
-@media(max-width:359px){#rapides button{font-size:13px}#rapide{gap:3px}.haut h2{font-size:17px}#ventes a{grid-template-columns:52px minmax(0,1fr) auto;column-gap:10px}#ventes img{width:52px;height:73px}#regler{padding:0 14px}}
+@media(max-width:359px){#rapides button{font-size:13px}#etats{gap:3px}.haut h2{font-size:17px}#ventes a{grid-template-columns:52px minmax(0,1fr) auto;column-gap:10px}#ventes img{width:52px;height:73px}#regler{padding:0 14px}}
 @media(min-width:700px){:root{--nav:0px}header{top:0}header .large{grid-template-columns:auto 1fr auto auto auto;column-gap:14px}
   .recherche{grid-area:1/2}#regler{grid-area:1/3}header .rond{grid-area:1/5}
   nav{position:relative;left:0;translate:none;bottom:0;width:190px;box-shadow:none;grid-area:1/4}
-  #rapides{grid-template-columns:1fr 200px;gap:16px}.mediane{font-size:40px}}
+  #rapides{grid-template-columns:1fr auto;align-items:center}.sous{gap:16px}.mediane{font-size:40px}}
 @media(prefers-reduced-motion:reduce){*,::backdrop{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -178,14 +177,13 @@ pre{font:13px/1.5 ui-monospace,monospace;background:var(--creux);border-radius:1
   <button type="button" id="regler" class="plein" aria-haspopup="dialog">Filtres</button>
   <nav aria-label="Source des ventes"><button type="button" data-source="ebay"><img src="ebay.svg" alt="eBay" width="60" height="24"></button><button type="button" data-source="gcc"><img src="gcc.svg" alt="GCC" width="60" height="20"></button></nav>
 </div></header>
-<div class="large" id="rapides"><div id="rapide" role="group"></div>
-  <label class="ed1" title="Édition 1"><input type="checkbox" name="edition" value="Edition 1" aria-label="Édition 1"><svg class="tampon" aria-hidden="true"><use href="#tampon"/></svg></label></div>
+<div class="large" id="rapides"><div id="etats" role="group" aria-label="État, plusieurs choix possibles"></div><select name="etat" multiple hidden></select>
+  <div class="sous"><label class="ed1" title="Édition 1"><input type="checkbox" name="edition" value="Edition 1" aria-label="Édition 1"><svg class="tampon" aria-hidden="true"><use href="#tampon"/></svg></label><button type="button" class="effacer" hidden>Effacer</button></div></div>
 <dialog id="reglages" aria-labelledby="titre-reglages">
-  <h2 id="titre-reglages">Filtres</h2>
+  <h2 id="titre-reglages" tabindex="-1" autofocus>Filtres</h2>
   <div class="champs">
   <label>Langue<select name="langue"><option value="">Toutes</option><option value="French" selected>Français</option><option value="English">Anglais</option><option value="Japanese">Japonais</option></select></label>
   <label>Période<select name="mois"><option value="3">3 mois</option><option value="12" selected>1 an</option><option value="">Depuis le début</option></select></label>
-  <label>État<select name="etat"></select></label>
   <label>Type de vente<select name="type_vente"></select></label>
   <label>Gradation<select name="societe_gradation"></select></label>
   <label>Note<select name="note"></select></label>
@@ -193,7 +191,7 @@ pre{font:13px/1.5 ui-monospace,monospace;background:var(--creux);border-radius:1
   <label>Prix min (€)<input name="min" type="number" inputmode="decimal" min="0" step="any"></label>
   <label>Prix max (€)<input name="max" type="number" inputmode="decimal" min="0" step="any"></label>
   </div>
-  <div class="fin"><button type="button" id="effacer" class="leger">Effacer</button><button type="button" id="voir" class="plein">Voir les ventes</button></div>
+  <div class="fin"><button type="button" class="leger effacer">Effacer</button><button type="button" id="voir" class="plein">Voir les ventes</button></div>
 </dialog>
 </form>
 
@@ -229,17 +227,17 @@ pre{font:13px/1.5 ui-monospace,monospace;background:var(--creux);border-radius:1
 const API = "https://kgxxqzmpqseaukqybikt.supabase.co/rest/v1/";
 const CLE = "sb_publishable_MCrPiyRtaoLVGOaCpLfQWQ_2EeBnpuU"; // clé publique : la base n'autorise que la lecture
 const ETATS = {MT: "Mint", NM: "Near mint", EX: "Excellent", TBE: "Très bon état", GD: "Bon", LP: "Light played", PL: "Played", PO: "Mauvais"}, TYPES = {ENCHERE: "Enchères", DIRECT: "Achat immédiat"}, libelle = v => ETATS[v] ?? TYPES[v] ?? v.replace(/^Edition/, "Édition");
-// rapide : filtre proposé en un geste sous la recherche, à côté de l'édition
+// rapide : filtre proposé en un geste sous la recherche, avec l'édition
 const SOURCES = {
-  gcc: {nom: "GCC", table: "gcc_ventes", champs: "id,carte,carte_id,serie,edition,langue,note,societe_gradation,rarete,montant,date_vente,url,image_url,type_vente,nb_offres,num_certificat", date: "date_vente", listes: ["societe_gradation", "note", "serie"], langue: true, rapide: ["note"],
+  gcc: {nom: "GCC", table: "gcc_ventes", champs: "id,carte,carte_id,serie,edition,langue,note,societe_gradation,rarete,montant,date_vente,url,image_url,type_vente,nb_offres,num_certificat", date: "date_vente", listes: ["societe_gradation", "note", "serie"], langue: true, rapide: "note",
     intro: "Ventes conclues sur Graded Card Center : cartes gradées Wizards (FR, EN, JP) et Original Era japonais. Mise à jour chaque nuit."},
-  ebay: {nom: "eBay", table: "ebay_ventes", champs: "*", date: "date_fin", listes: ["etat", "type_vente", "societe_gradation", "note", "serie"], fixe: {statut: "eq.vendue"}, rapide: ["etat", Object.entries(ETATS)],
+  ebay: {nom: "eBay", table: "ebay_ventes", champs: "*", date: "date_fin", listes: ["type_vente", "societe_gradation", "note", "serie"], fixe: {statut: "eq.vendue"}, rapide: "etat",
     intro: "Ventes réussies sur eBay.fr, enchères et achats immédiats : Wizards FR, gradées ou non, prix hors port. L'état vient du titre ou de la description, sinon de la fiche du vendeur. « max » : le vendeur acceptait les offres, le prix payé peut être plus bas. Mise à jour deux fois par jour."},
 };
 // les photos eBay sont enregistrées en 1600 px : bien trop lourd pour une vignette
 const taille = (url, px) => url?.replace(/\/s-l\d+\./, `/s-l${px}.`).replace(/\/width=\d+,/, `/width=${px},`);
 const DEFAUTS = {langue: "French", mois: "12"};
-const LISTES = ["etat", "type_vente", "societe_gradation", "note", "serie"];
+const LISTES = ["type_vente", "societe_gradation", "note", "serie"];
 const MAX = 1000, PAS = 30; // MAX : limite de lignes par appel de l'API
 const $ = id => document.getElementById(id), form = $("filtres");
 // GCC vend à l'euro rond ; sur eBay les centimes sont toujours écrits, sauf à partir de 1000 € où ils encombrent (plafond : valeur la plus haute affichée ensemble)
@@ -295,7 +293,7 @@ function scans(v) { // image officielle TCGdex ; les séries japonaises ont une 
 let chemins = {}, catalogue = []; // catalogue : toutes les cartes Wizards FR, même sans vente
 function lienCardmarket(v) {
   const langue = source.langue && form.langue.value || v.langue || "French";
-  const q = new URLSearchParams({language: LANGUES[langue], minCondition: ETAT_MIN[form.etat.value] ?? 4}); // comme prix_wizard : Good minimum par défaut
+  const q = new URLSearchParams({language: LANGUES[langue], minCondition: Math.max(0, ...source.rapide === "etat" ? etats().map(e => ETAT_MIN[e]) : []) || 4}); // le moins bon des états choisis ; Good par défaut, comme prix_wizard
   if (form.edition.checked) q.append("isFirstEd", "Y");
   const chemin = langue !== "Japanese" && chemins[`${SETS[v.serie]}-${numero(v)}`]; // les séries japonaises ont une autre numérotation
   if (!chemin) q.append("searchString", v.carte.replace(/ (Holo|Reverse)\b/g, ""));
@@ -303,11 +301,13 @@ function lienCardmarket(v) {
 }
 
 // Notes choisies sur la réglette de GCC ; les deux poignées peuvent se croiser
-const bornes = () => form.borne ? [...form.borne].map(c => +c.value).sort((a, b) => a - b) : [1, 10];
-function fixerNotes(bas, haut) { if (form.borne) [form.borne[0].value, form.borne[1].value] = [bas, haut]; }
+const bornes = () => [...form.borne].map(c => +c.value).sort((a, b) => a - b);
+function fixerNotes(bas, haut) { [form.borne[0].value, form.borne[1].value] = [bas, haut]; }
+const etats = () => [...form.etat.selectedOptions].map(o => o.value); // plusieurs états possibles, gardés d'un onglet à l'autre comme les notes
+function fixerEtats(choisis) { for (const o of form.etat.options) o.selected = choisis.includes(o.value); }
 function notesEntieres(v) {
   const n = parseFloat(v.note), [bas, haut] = bornes();
-  if (!form.borne || Number.isInteger(n) || isNaN(n)) return [v];
+  if (source.rapide !== "note" || Number.isInteger(n) || isNaN(n)) return [v];
   return [Math.floor(n), Math.ceil(n)].filter(x => x >= bas && x <= haut).map(x => ({...v, note: String(x)}));
 }
 
@@ -323,10 +323,11 @@ function requete(s = source) {
   if (s.langue && f.langue) q.append("langue", "eq." + f.langue);
   // une demi-note compte dans les deux notes voisines : de 6 à 9, on prend de 5.5 à 9.5
   const [bas, haut] = bornes();
-  if (s.rapide[0] === "note" && !f.note && (bas > 1 || haut < 10)) {
+  if (s.rapide === "note" && !f.note && (bas > 1 || haut < 10)) {
     const notes = []; for (let n = bas - .5; n <= haut + .5; n += .5) notes.push(n);
     q.append("note", `in.(${notes}${haut === 10 ? ',"10+"' : ""})`);
   }
+  if (s.rapide === "etat" && f.etat) q.append("etat", `in.(${etats()})`);
   for (const c of s.listes) if (f[c]) q.append(c, "eq." + f[c]);
   if (f.edition) q.append("edition", 'in.("Edition 1","1st Edition")'); // GCC nomme autrement les cartes anglaises
   if (f.min) q.append("montant", "gte." + f.min);
@@ -423,9 +424,10 @@ function montrer(v) {
   d.showModal(); d.scrollTop = 0;
 }
 const simple = t => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+// au-delà de 1000 ventes on n'en lit qu'un extrait : une carte absente en a peut-être
 function sansVente(groupes) { // cartes du catalogue qui répondent à la recherche, pour ouvrir quand même leur page Cardmarket
   const m = mots().map(simple), cle = v => v.serie + "|" + numero(v), vues = new Set(groupes.map(l => cle(l[0])));
-  if (carte || panne || !m.length || source.langue && !["", "French"].includes(form.langue.value)) return [];
+  if (carte || panne || total > ventes.length || !m.length || source.langue && !["", "French"].includes(form.langue.value)) return [];
   return catalogue.filter(c => !vues.has(cle(c)) && (!form.serie.value || form.serie.value === c.serie)
     && m.every(x => /^\w*\d+\//.test(x) ? simple(c.carte_id).startsWith(x) : simple(c.carte + " " + c.serie).includes(x)));
 }
@@ -435,7 +437,7 @@ function dessinerChoix(n = 6) {
   $("cartes").replaceChildren(...$("choix").hidden ? [] : cartes.slice(0, n).map(l => {
     const b = el("button");
     b.type = "button";
-    b.append(image([...scans(l[0]), l.find(v => v.image_url)?.image_url], l.some(holo)), el("b", l[0].carte), el("small", l[0].serie), el("small", l[0].carte_id), el("small", l[0].montant ? `${nombre(l.length)} vente${l.length > 1 ? "s" : ""}` : "Aucune vente"));
+    b.append(image([...scans(l[0]), l.find(v => v.image_url)?.image_url], l.some(holo)), el("b", l[0].carte), el("small", l[0].serie), el("small", l[0].carte_id), el("small", l[0].montant ? `${nombre(l.length)}${total > ventes.length ? "+" : ""} vente${l.length > 1 ? "s" : ""}` : "Aucune vente"));
     const {serie, carte_id, langue} = l[0];
     b.onclick = () => ouvrir({serie, carte_id, langue, carte: l[0].carte, image_url: l.find(v => v.image_url)?.image_url});
     return b;
@@ -468,15 +470,15 @@ function dessinerFiche(cartes) {
     barre.style.width = Math.max(1, m / haute * 100) + "%";
     b.append(pastille(l[0]), el("b", euros(m, max)), el("small", `${nombre(l.length)} vente${l.length > 1 ? "s" : ""}`),
       el("small", l.length > 1 ? `${euros(Math.min(...p), max)} à ${euros(Math.max(...p), max)}` : ""), barre);
-    b.onclick = () => { form.societe_gradation.value = s ?? ""; form.etat.value = etat ?? "";
-      const n = parseFloat(note), reglee = form.borne && n;
-      form.note.value = reglee ? "" : note ?? ""; reglee ? fixerNotes(n, n) : fixerNotes(1, 10); afficher(); };
+    b.onclick = () => { form.societe_gradation.value = s ?? ""; fixerEtats([etat]);
+      const n = source.rapide === "note" && parseFloat(note);
+      form.note.value = n ? "" : note ?? ""; n ? fixerNotes(n, n) : fixerNotes(1, 10); afficher(); };
     return b;
   }));
   if (groupes.length > 1) lignes(6);
   $("fiche").replaceChildren(haut, notes);
   if (groupes.length > 6) {
-    const plus = el("button", `Voir les ${groupes.length} notes et états`, "leger plus"); plus.type = "button";
+    const plus = el("button", `Voir les ${groupes.length} prix`, "leger plus"); plus.type = "button";
     plus.onclick = () => { lignes(); plus.remove(); }; $("fiche").append(plus);
   }
 }
@@ -489,29 +491,25 @@ function montrerFiltres() {
   for (const c of form.querySelectorAll("#reglages :is(select,input)")) {
     const actif = !c.closest("label").hidden && c.value !== (DEFAUTS[c.name] ?? "");
     c.classList.toggle("actif", actif);
-    if (actif && c.name !== source.rapide[0]) actifs.push(c);
+    if (actif) actifs.push(c);
     if (c.closest("label").hidden || !c.value && c.name !== "mois") continue;
     resume.push(c.options ? (c.name === "note" ? "Note " : "") + c.selectedOptions[0].text : `${c.name === "min" ? "dès" : "jusqu'à"} ${nombre(+c.value)} €`);
   }
   if (form.edition.checked) resume.push(tampon());
-  const [bas, haut] = bornes(), regle = bas > 1 || haut < 10, piste = document.querySelector(".piste");
-  if (regle && !form.note.value) resume.push(bas === haut ? "Note " + bas : `Notes ${bas} à ${haut}`);
-  if (piste) {
-    piste.style.setProperty("--bas", bas - 1); piste.style.setProperty("--haut", haut - 1);
-    for (const b of document.querySelectorAll(".echelle button")) b.setAttribute("aria-pressed", b.value >= bas && b.value <= haut);
-  }
+  const [bas, haut] = bornes(), piste = document.querySelector(".piste"), choisis = etats();
+  if (source.rapide === "note" && (bas > 1 || haut < 10) && !form.note.value) resume.push(bas === haut ? "Note " + bas : `Notes ${bas} à ${haut}`);
+  if (source.rapide === "etat" && choisis.length) resume.push(choisis.length > 1 ? choisis.join(", ") : ETATS[choisis[0]]);
+  piste.style.setProperty("--bas", bas - 1); piste.style.setProperty("--haut", haut - 1);
+  for (const b of document.querySelectorAll(".echelle button")) b.setAttribute("aria-pressed", b.value >= bas && b.value <= haut);
   $("resume").replaceChildren(...suite(resume));
   $("regler").replaceChildren("Filtres", ...actifs.length ? [el("span", actifs.length)] : []);
-  for (const b of $("rapides").querySelectorAll("[data-champ]")) b.setAttribute("aria-pressed", form[b.dataset.champ].value === b.value);
+  for (const b of $("etats").children) b.setAttribute("aria-pressed", choisis.includes(b.value));
+  document.querySelector(".sous .effacer").hidden = !(actifs.length || form.edition.checked || (source.rapide === "etat" ? choisis.length : bas > 1 || haut < 10));
 }
-function dessinerRapides() {
-  const [champ, valeurs] = source.rapide;
-  $("rapide").setAttribute("aria-label", champ === "etat" ? "État" : "Note");
-  $("rapide").replaceChildren(...valeurs ? valeurs.map(([valeur, nom]) => {
-    const b = el("button", valeur, "etat-carte " + valeur); b.type = "button"; b.value = valeur; b.dataset.champ = champ; b.title = nom; b.setAttribute("aria-label", nom);
-    b.onclick = () => { regler(champ, form[champ].value === valeur ? "" : valeur); afficher(); };
-    return b;
-  }) : [reglette()]);
+for (const [code, nom] of Object.entries(ETATS)) {
+  const b = el("button", code, "etat-carte " + code), o = new Option(nom, code); b.type = "button"; b.value = code; b.title = nom; b.setAttribute("aria-label", nom);
+  b.onclick = () => { o.selected = !o.selected; afficher(); };
+  $("etats").append(b); form.etat.add(o);
 }
 function reglette() {
   const g = el("div", null, "reglette"), piste = el("div", null, "piste"), echelle = el("div", null, "echelle");
@@ -526,6 +524,7 @@ function reglette() {
   g.append(piste, echelle);
   return g;
 }
+$("etats").after(reglette());
 function regler(champ, valeur) { // ajoute l'option si la liste n'est pas encore chargée
   if (![...form[champ].options].some(o => o.value === valeur)) form[champ].add(new Option(libelle(valeur), valeur));
   form[champ].value = valeur;
@@ -570,7 +569,7 @@ $("suite").onclick = async () => {
   visibles += PAS; dessinerVentes();
 };
 async function remplirListes() {
-  const s = source, chiffree = (champ, valeur) => champ === "note" && s.rapide[0] === "note" && !isNaN(parseFloat(valeur)), // déjà sur la réglette
+  const s = source, chiffree = (champ, valeur) => champ === "note" && s.rapide === "note" && !isNaN(parseFloat(valeur)), // déjà sur la réglette
      choisis = Object.fromEntries(new FormData(form));
   form.langue.closest("label").hidden = !s.langue;
   for (const c of LISTES) {
@@ -715,7 +714,8 @@ function choisir(nom) {
   source = SOURCES[nom];
   $("intro").textContent = source.intro;
   scrollTo(0, 0);
-  dessinerRapides(); remplirListes(); afficher();
+  $("etats").hidden = source.rapide !== "etat"; document.querySelector(".reglette").hidden = source.rapide !== "note";
+  remplirListes(); afficher();
 }
 document.querySelectorAll("[data-source]").forEach(b => b.onclick = () => choisir(b.dataset.source));
 form.texte.addEventListener("input", () => { carte = null; });
@@ -724,7 +724,7 @@ form.addEventListener("input", relancer);
 form.addEventListener("submit", e => { e.preventDefault(); document.activeElement.blur(); });
 $("regler").onclick = () => $("reglages").showModal();
 $("voir").onclick = () => $("reglages").close();
-$("effacer").onclick = () => { const t = form.texte.value; form.reset(); form.texte.value = t; relancer(); };
+for (const b of document.querySelectorAll(".effacer")) b.onclick = () => { const t = form.texte.value; form.reset(); form.texte.value = t; afficher(); };
 $("tri").onchange = afficher;
 const lireFichier = (nom, garder) => fetch(nom).then(r => r.json()).then(d => { garder(d); dessinerFiche(dessinerChoix()); }).catch(() => {});
 lireFichier("cardmarket.json", c => chemins = c); // sans lui, le lien mène à la recherche Cardmarket

@@ -5,6 +5,10 @@ ENCRE, DOUX, TRAIT, VERT = "#25222f", "#645f73", "#ebe7ef", "#13795b"
 POLICE = "font-family:Onest,-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif"
 TITRES = "font-family:Unbounded,-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif;font-weight:800;letter-spacing:-.4px"
 
+def compte(n, mots):
+    """1 enchère, 2 enchères, 3 achats immédiats."""
+    return f"{n} " + " ".join(m + "s" * (n > 1) for m in mots.split())
+
 def pastille(texte, fond="#f3f0f6", couleur=ENCRE):
     return f'<span style="display:inline-block;background:{fond};color:{couleur};font-size:12px;font-weight:800;border-radius:6px;padding:2px 7px">{texte}</span>'
 
