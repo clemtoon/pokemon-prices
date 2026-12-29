@@ -1,16 +1,32 @@
--- À exécuter une fois dans Supabase. RLS sans règle : illisible avec la clé publique.
+-- À exécuter une fois dans Supabase. Lecture publique des ventes réussies seulement, écriture réservée à la clé secrète.
 create table public.ebay_ventes (
   id text primary key, titre text not null, carte text not null, serie text not null, carte_id text not null, edition text,
-  societe_gradation text, note text, etat text, etat_ebay text, montant numeric not null, port numeric, nb_offres int not null,
-  fin_enchere timestamptz not null, statut text not null check (statut in ('suivie', 'vendue', 'invendue', 'perdue')),
-  url text not null, image_url text, created_at timestamptz not null default now()
+  societe_gradation text, note text, etat text, etat_source text, etat_ebay text,
+  type_vente text not null check (type_vente in ('ENCHERE', 'DIRECT')), montant numeric not null, port numeric,
+  offre_possible boolean not null default false, nb_offres int not null, date_fin timestamptz,
+  statut text not null default 'suivie' check (statut in ('suivie', 'vendue', 'invendue', 'perdue', 'ecartee')),
+  url text not null, image_url text, vu_le timestamptz not null default now(), created_at timestamptz not null default now()
 );
+comment on column public.ebay_ventes.offre_possible is 'le vendeur acceptait les offres : le prix payé peut être inférieur à montant';
+comment on column public.ebay_ventes.date_fin is 'achat immédiat : moment de la détection si eBay ne donne pas la date, à un passage près';
 alter table public.ebay_ventes enable row level security;
-create index on public.ebay_ventes (statut, fin_enchere);
+create policy "lecture publique des ventes" on public.ebay_ventes for select to anon, authenticated using (statut = 'vendue');
+create index on public.ebay_ventes (statut, date_fin);
+create index on public.ebay_ventes (statut, type_vente, vu_le);
+create index on public.ebay_ventes (created_at);
 
--- select * from ebay_prix where carte ilike 'ectoplasma' and serie = 'Fossile';
-create view public.ebay_prix with (security_invoker = true) as
-select serie, carte_id, carte, coalesce(edition, 'non précisée') edition,
-       coalesce(societe_gradation || ' ' || coalesce(note, '?'), etat, 'état inconnu') etat, count(*) ventes, min(montant) mini,
-       percentile_cont(0.5) within group (order by montant) mediane, max(montant) maxi, max(fin_enchere)::date derniere
-from public.ebay_ventes where statut = 'vendue' group by 1, 2, 3, 4, 5;
+create table public.ebay_passages (
+  debut timestamptz primary key, fin timestamptz not null default now(), vues int not null, reconnues int not null, nouvelles int not null,
+  vendues int not null, invendues int not null, perdues int not null, ecartees int not null, erreurs int not null
+);
+alter table public.ebay_passages enable row level security;
+create policy "lecture publique" on public.ebay_passages for select to anon, authenticated using (true);
+
+create view public.ebay_ventes_filtres with (security_invoker = true) as
+select f.champ, f.valeur, count(*)::int ventes from public.ebay_ventes v
+cross join lateral (values ('serie', v.serie), ('etat', v.etat), ('societe_gradation', v.societe_gradation), ('note', v.note), ('edition', v.edition), ('type_vente', v.type_vente)) f(champ, valeur)
+where f.valeur is not null and v.statut = 'vendue' group by 1, 2;
+
+-- lignes GCC récupérées par jour, pour l'onglet Suivi
+create view public.gcc_jours with (security_invoker = true) as
+select (created_at at time zone 'Europe/Paris')::date jour, count(*)::int nouvelles from public.gcc_ventes group by 1;

@@ -89,7 +89,7 @@ def normalise(it):
 def collecte(tok):
     encheres, directs, vus = [], [], set()
     for q in LOTS + UNITES:
-        for filtre, tri, dest in ((f"buyingOptions:{{AUCTION}},itemEndDate:[{iso(now)}..{iso(now + timedelta(hours=HEURES))}]", "endingSoonest", encheres),
+        for filtre, tri, dest in ((f"buyingOptions:{{AUCTION}},itemEndDate:[..{iso(now + timedelta(hours=HEURES))}]", "endingSoonest", encheres),
                                   (f"buyingOptions:{{FIXED_PRICE}},itemStartDate:[{iso(now - timedelta(hours=24))}..]", "newlyListed", directs)):
             for it in search(tok, q, filtre, tri):
                 if it["itemId"] not in vus and garde(it["title"], it.get("shortDescription", "")):

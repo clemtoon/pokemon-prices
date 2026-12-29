@@ -1,7 +1,8 @@
-name: Suivi enchères eBay
+name: Suivi ventes eBay
 on:
   schedule:
-    - cron: "47 2 * * *"   # chaque nuit
+    - cron: "47 2 * * *"    # deux passages par jour : quota eBay de 5 000 appels, environ 1 700 par passage
+    - cron: "47 14 * * *"
   workflow_dispatch:
 concurrency: ventes-ebay
 jobs:

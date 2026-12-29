@@ -1,5 +1,7 @@
 """python3 test_ebay_ventes.py"""
-import io, json, urllib.error
+import urllib.error
+from collections import Counter
+from datetime import timedelta
 import ebay_ventes as e
 
 def cle(t):
@@ -17,26 +19,54 @@ for titre, attendu in (
         ("Carte Pokemon Fouinar 35/111 Neo Genesis / LIGHT PLAYED Bon état - FR", ("Neo Genesis", "35/111", None, None, None, "LP")),
         ("Celebi HOLO 03/64 Neo Révélations", ("Neo Revelation", "3/64", None, None, None, None)),
         ("Lot 3 cartes Taupiqueur 47/102 Set de base", None), ("Carte Pokémon US Meowth / Miaouss 62/82 Team Rocket", None),
-        ("Dracaufeu 4/102 30 ans FR", None), ("Chercheur de Fossiles 110/111 Holo FR 2014", None)):
+        ("Arbok Obscur 2/82 + Abo 56/82", None), ("Dracaufeu 4/102 30 ans FR", None), ("Chercheur de Fossiles 110/111 Holo FR 2014", None)):
     assert cle(titre) == attendu, (titre, cle(titre))
 
-def ferme(rep):
-    def faux(r, timeout):
-        assert "v1%7C1%7C0" in r.full_url
-        if rep is None:
-            raise urllib.error.HTTPError(r.full_url, 404, "", {}, None)
-        return io.BytesIO(json.dumps(rep).encode())
-    e.urllib.request.urlopen = faux
-    x = e.cloture("t", {"id": "v1|1|0", "montant": 5.0, "nb_offres": 1, "statut": "suivie"})
+hier, demain = (e.iso(e.now + timedelta(days=j)) for j in (-2, 2))
+def etat(contenu): return [{"name": "État de la carte", "values": [{"content": contenu}]}]
+def annonce(vendus, **k):
+    return {"price": {"value": "20"}, "currentBidPrice": {"value": "12.5"}, "shortDescription": "",
+            "estimatedAvailabilities": [{"estimatedAvailabilityStatus": "OUT_OF_STOCK" if vendus else "IN_STOCK", "estimatedSoldQuantity": vendus}], **k}
+suivie = dict(id="1", titre="Ectoplasma 5/62", societe_gradation=None, note=None, etat=None, montant=5.0, nb_offres=0, date_fin=None, statut="suivie")
+def ferme(it):
+    x = e.cloture(suivie, it)
     return x["statut"], x["montant"]
-prix = {"currentBidPrice": {"value": "12.50"}}
-assert ferme({**prix, "bidCount": 3}) == ("vendue", 12.5)
-assert ferme({**prix, "bidCount": 0}) == ("invendue", 12.5)
-assert ferme({**prix, "bidCount": 3, "reservePriceMet": False}) == ("invendue", 12.5)
-assert ferme(None) == ("perdue", 5.0)                                           # jamais compté comme une vente
+assert ferme(annonce(1, bidCount=3, endedTime=hier)) == ("vendue", 12.5)
+assert ferme(annonce(1)) == ("vendue", 20)                                       # achat immédiat : prix affiché
+assert ferme(annonce(0, itemEndDate=hier)) == ("invendue", 5)
+assert ferme(annonce(0, itemEndDate=hier, bidCount=2, reservePriceMet=False)) == ("invendue", 5)
+assert ferme(annonce(0, itemEndDate=e.iso(e.now - timedelta(hours=1)), bidCount=2)) == ("suivie", 5)  # vente pas encore enregistrée
+assert ferme(annonce(0, itemEndDate=demain)) == ferme(annonce(0)) == ("suivie", 5)  # toujours en ligne
+assert ferme(None) == ("perdue", 5)                                             # jamais compté comme une vente
+assert ferme(annonce(1, localizedAspects=[{"name": "Langue", "value": "Anglais"}]))[0] == "ecartee"
 
-annonce = {"itemId": "v1|1|0", "title": "Ectoplasma 5/62 Fossile", "itemEndDate": "2026-01-01T00:00:00.000Z", "itemWebUrl": "https://e/itm/1?x=1", **prix}
-e.search = lambda *a: [annonce, {**annonce, "itemId": "2", "title": "Lot de cartes"}]
-(l,) = e.collecte("t")                                                          # dédoublonnée entre les recherches
-assert (l["montant"], l["port"], l["nb_offres"], l["url"]) == (12.5, None, 0, "https://e/itm/1")
+lp = etat("Lightly Played/Excellent (légers défauts)")
+infere = lambda **k: (lambda x: (x["etat"], x["etat_source"]))(e.cloture({**suivie, "titre": k.pop("titre", suivie["titre"])}, annonce(1, **k)))
+assert infere(titre="Ectoplasma 5/62 NM", shortDescription="bon état", conditionDescriptors=lp) == ("NM", "titre")
+assert infere(shortDescription="Carte en très bon état", conditionDescriptors=lp) == ("TBE", "description")
+assert infere(shortDescription="Voir photos, EX et V acceptés", conditionDescriptors=lp) == ("EX", "eBay")
+assert infere() == (None, None)
+g = e.cloture(suivie, annonce(1, conditionDescriptors=[{"name": "Société de gradation professionnelle", "values": [{"content": "Professional Card Authenticator (PCA)"}]},
+                                                       {"name": "Note", "values": [{"content": "9.5"}]}]))
+assert (g["societe_gradation"], g["note"], g["etat"]) == ("PCA", "9.5", None)
+
+res = {"itemId": "a", "title": "Ectoplasma 5/62 Fossile", "buyingOptions": ["FIXED_PRICE", "BEST_OFFER"], "itemWebUrl": "https://e/itm/1?x=1",
+       "price": {"value": "20"}, "itemLocation": {"country": "FR"}}
+l = e.ligne(res)
+assert (l["type_vente"], l["montant"], l["offre_possible"], l["date_fin"], l["url"]) == ("DIRECT", 20, True, None, "https://e/itm/1")
+assert e.ligne({**res, "itemLocation": {"country": "GB"}}) is None and e.ligne({**res, "itemLocation": {"country": "DE"}, "title": res["title"] + " FR"})
+
+def faux_ebay(tok, chemin):
+    if "get_items" in chemin:
+        return {"items": [annonce(1, itemId="1")]}
+    raise urllib.error.HTTPError("", 404 if "/2" in chemin else 429, "", {}, None)
+e.ebay = faux_ebay
+bilan = Counter()
+r = e.relire("t", [suivie, {**suivie, "id": "2"}, {**suivie, "id": "3"}], bilan)
+assert {x["id"]: x["statut"] for x in r} == {"1": "vendue", "2": "perdue"} and bilan["erreurs"] == 1  # 3 : relue la prochaine fois
+appels = []
+def pages(tok, chemin):
+    appels.append(chemin); return {"total": 250, "itemSummaries": [res]}
+e.ebay = pages
+assert len(e.cherche("t", {"q": "x", "filter": "f"})) == 2 and "offset=200" in appels[1]
 print("ok")

@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""Enchères eBay.fr de toutes les cartes Wizards FR -> table Supabase privée ebay_ventes.
+"""Ventes eBay.fr (enchères et achats immédiats) de toutes les cartes Wizards FR -> table Supabase ebay_ventes.
 
-Chaque nuit : enregistre les enchères qui finissent sous 48 h, puis relit celles qui sont closes pour noter le prix final.
+À chaque passage : enregistre les annonces en ligne, puis relit celles qui sont finies ou ont disparu pour savoir si elles sont vendues, et à quel prix.
 Env : EBAY_CLIENT_ID, EBAY_CLIENT_SECRET, SUPABASE_KEY (sans elle : affiche seulement).
 """
-import json, os, re, urllib.error, urllib.parse, urllib.request
+import json, os, re, time, urllib.error, urllib.parse, urllib.request
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from difflib import SequenceMatcher
 from pathlib import Path
 
-from ebay_pokemon import EST_LOT, RECENTS, iso, now, sans_accents, search, token
+from ebay_pokemon import EST_LOT, RECENTS, iso, now, sans_accents, token
 from gcc_ventes import TABLE, supabase
 
 EBAY = TABLE.replace("gcc_ventes", "ebay_ventes")
@@ -29,6 +30,11 @@ ETATS = [("PO", r"\bpoor\b|mauvais etat|abimee?"), ("LP", r"light(?:ly)? played|
          ("NM", r"\bnm\b|near ?mint|proche du neuf"), ("MT", r"\bmint\b"), ("EX", r"\bexc?\b\+?|excellente?"),
          ("TBE", r"\btbe\b|tres bon etat"), ("GD", r"\bgd\b|\bgood\b|\bbe\b|bon etat")]
 
+ETATS_LONGS = [("PO", r"mauvais etat|tres abimee?"), ("LP", r"lightly played"), ("NM", r"near mint|proche du neuf|quasi neuve?"),
+                ("EX", r"excellent etat|etat excellent"), ("TBE", r"tres bon etat"), ("GD", r"bon etat")]
+ETATS_EBAY = {"Near Mint": "NM", "Lightly Played": "EX", "Moderately Played": "GD", "Heavily Played": "PO"}
+FRANCOPHONES = {"FR", "BE", "CH", "LU", "MC"}
+
 def propre(t):
     return re.sub(r"[^a-z0-9/+.,]+", " ", sans_accents(t))
 
@@ -41,6 +47,8 @@ def identifie(titre):
     """Titre d'annonce -> carte, ou None si lot, carte étrangère, série récente ou carte ambiguë."""
     t = propre(titre)
     if EST_LOT.search(titre) or ETRANGER.search(t) or FAUX.search(t) or RECENTS.search(sans_accents(titre)):
+        return None
+    if len(set(NUMERO.findall(t))) > 1:  # deux cartes dans l'annonce
         return None
     citees = [s for s, m in MOTS_SERIE.items() if re.search(m, t)]
     num = NUMERO.search(t)
@@ -62,54 +70,165 @@ def identifie(titre):
                 societe_gradation=g[1].upper() if g else None, note=g[2].replace(",", ".") if g and g[2] else None,
                 etat=None if g else next((e for e, m in ETATS if re.search(m, t)), None))
 
+def etat_infere(titre, description, it):
+    """État et sa source : titre, puis description (mots entiers seulement), puis le champ rempli par le vendeur."""
+    for source, texte, motifs in (("titre", titre, ETATS), ("description", description or "", ETATS_LONGS)):
+        t = propre(texte)
+        e = next((e for e, m in motifs if re.search(m, t)), None)
+        if e:
+            return e, source
+    for d in it.get("conditionDescriptors") or []:
+        for v in d["values"]:
+            for debut, e in ETATS_EBAY.items():
+                if v["content"].startswith(debut):
+                    return e, "eBay"
+    return None, None
+
 def ligne(it):
-    c = identifie(it["title"])
+    """Résultat de recherche -> ligne à suivre, ou None."""
+    if it["itemLocation"].get("country") not in FRANCOPHONES and not re.search(r"\b(?:fr|vf|franc\w*)\b", propre(it["title"])):
+        return None  # "Mewtwo 10/102" vendu depuis Londres est une carte anglaise
+    c, enchere = identifie(it["title"]), "AUCTION" in it["buyingOptions"]
     port = ((it.get("shippingOptions") or [{}])[0].get("shippingCost") or {}).get("value")
-    return c and dict(id=it["itemId"], titre=it["title"], **c, etat_ebay=it.get("condition"),
+    return c and dict(id=it["itemId"], titre=it["title"], **c, etat_ebay=it.get("condition"), type_vente="ENCHERE" if enchere else "DIRECT",
                       montant=float((it.get("currentBidPrice") or it["price"])["value"]), port=float(port) if port else None,
-                      nb_offres=it.get("bidCount") or 0, fin_enchere=it["itemEndDate"], statut="suivie",
+                      offre_possible="BEST_OFFER" in it["buyingOptions"], nb_offres=it.get("bidCount") or 0,
+                      date_fin=it.get("itemEndDate") if enchere else None, vu_le=iso(now),
                       url=it["itemWebUrl"].split("?")[0], image_url=(it.get("image") or {}).get("imageUrl"))
 
-def collecte(tok):
-    filtre, lignes, vus = f"buyingOptions:{{AUCTION}},itemEndDate:[{iso(now)}..{iso(now + timedelta(hours=48))}]", {}, set()
-    for nom in sorted({n for d in SERIES.values() for n in d["cartes"].values()}):
-        # shortcut: 100 enchères max par nom, paginer si le message ci-dessous revient souvent
-        res = search(tok, f"pokemon {nom}", filtre, "endingSoonest")
-        if len(res) == 100:
-            print(f"{nom} : 100 résultats, les suivants seront vus la nuit prochaine")
-        vus.update(it["itemId"] for it in res)
-        lignes.update((l["id"], l) for l in map(ligne, res) if l)
-    print(f"{len(vus)} enchères vues, {len(lignes)} reconnues")
-    return list(lignes.values())
-
-def cloture(tok, x):
-    """Prix final d'une enchère terminée ; 'perdue' si eBay ne la montre plus (montant = dernier prix vu, pas le prix final)."""
-    r = urllib.request.Request("https://api.ebay.com/buy/browse/v1/item/" + urllib.parse.quote(x["id"], safe=""),
+def ebay(tok, chemin):
+    r = urllib.request.Request("https://api.ebay.com/buy/browse/v1/" + chemin,
         headers={"Authorization": f"Bearer {tok}", "X-EBAY-C-MARKETPLACE-ID": "EBAY_FR"})
-    try:
-        it = json.load(urllib.request.urlopen(r, timeout=25))
-    except urllib.error.HTTPError as e:
-        if e.code != 404:
-            raise
+    for essai in range(3):
+        try:
+            return json.load(urllib.request.urlopen(r, timeout=30))
+        except urllib.error.HTTPError as e:
+            if e.code < 500 or essai == 2:
+                raise
+        except OSError:  # coupure réseau
+            if essai == 2:
+                raise
+        time.sleep(2)
+
+def recherches():
+    """Enchères par nom (peu nombreuses), achats immédiats par carte (sinon noyés dans les cartes modernes)."""
+    # 4 jours d'avance : quelques passages manqués ne font rater aucune enchère
+    encheres = {"filter": f"buyingOptions:{{AUCTION}},itemEndDate:[..{iso(now + timedelta(days=4))}]"}
+    for nom in sorted({n for d in SERIES.values() for n in d["cartes"].values()}):
+        yield {"q": f"pokemon {nom}", **encheres}
+    for d in SERIES.values():
+        for n, nom in d["cartes"].items():
+            yield {"q": f'{nom} {n}/{d["total"]}', "filter": "buyingOptions:{FIXED_PRICE}", "category_ids": "183454"}
+
+def cherche(tok, p):
+    p, res = {**p, "filter": p["filter"] + ",priceCurrency:EUR,deliveryCountry:FR", "limit": 200, "offset": 0}, []
+    while True:
+        d = ebay(tok, "item_summary/search?" + urllib.parse.urlencode(p))
+        res += d.get("itemSummaries", [])
+        p["offset"] += 200
+        if p["offset"] >= min(d.get("total", 0), 2000):
+            return res
+
+def collecte(tok, bilan):
+    vus, lignes = set(), {}
+    def une(p):
+        try:
+            return cherche(tok, p)
+        except OSError as e:
+            print("Recherche ratée :", p["q"], e)
+    with ThreadPoolExecutor(4) as ex:
+        for res in ex.map(une, recherches()):
+            bilan["erreurs"] += res is None
+            vus.update(it["itemId"] for it in res or [])
+            lignes.update((l["id"], l) for l in map(ligne, res or []) if l)
+    bilan.update(vues=len(vus), reconnues=len(lignes))
+    return lignes
+
+def cloture(x, it):
+    """Ligne suivie + annonce relue -> ligne à jour. it=None : eBay ne la montre plus, prix final inconnu."""
+    if it is None:
         return {**x, "statut": "perdue"}
-    offres = it.get("bidCount") or 0
-    vendue = offres > 0 and it.get("reservePriceMet") is not False
-    return {**x, "statut": "vendue" if vendue else "invendue", "nb_offres": offres,
-            "montant": float((it.get("currentBidPrice") or it["price"])["value"])}
+    dispo, offres = (it.get("estimatedAvailabilities") or [{}])[0], it.get("bidCount") or 0
+    vendue = dispo.get("estimatedAvailabilityStatus") == "OUT_OF_STOCK" and (dispo.get("estimatedSoldQuantity") or 0) > 0
+    fin = it.get("endedTime") or it.get("itemEndDate")
+    if not vendue:
+        finie = dispo.get("estimatedAvailabilityStatus") == "OUT_OF_STOCK" or (fin and fin < iso(now))
+        # une enchère avec offres peut mettre quelques heures à passer en vendue
+        attendre = offres and it.get("reservePriceMet") is not False and fin and fin > iso(now - timedelta(days=1))
+        return {**x, "vu_le": iso(now), "statut": "invendue" if finie and not attendre else "suivie"}
+    langue = next((a["value"] for a in it.get("localizedAspects") or [] if a["name"] == "Langue"), "Français")
+    x = {**x, "vu_le": iso(now), "statut": "vendue" if "fran" in langue.lower() else "ecartee", "nb_offres": offres,
+         "date_fin": min(fin or iso(now), iso(now)), "montant": float((it["currentBidPrice"] if offres else it["price"])["value"])}
+    for d in it.get("conditionDescriptors") or []:  # société et note absentes du titre
+        for v in d["values"]:
+            if d["name"].startswith("Société") and (s := re.search(r"\((\w+)\)", v["content"])):
+                x["societe_gradation"] = x["societe_gradation"] or s[1]
+            elif d["name"] == "Note" and re.fullmatch(r"[\d.]+", v["content"]):
+                x["note"] = x["note"] or v["content"]
+    if not x["societe_gradation"]:
+        x["etat"], x["etat_source"] = etat_infere(x["titre"], it.get("shortDescription"), it)
+    return x
+
+def relire(tok, lignes, bilan):
+    """Relit par 20 (quota séparé) ; celles que l'appel groupé omet sont relues une à une."""
+    ids = {x["id"]: x for x in lignes}
+    def lot(l):
+        try:
+            lus = {it["itemId"]: it for it in ebay(tok, "item/get_items?item_ids=" + urllib.parse.quote(",".join(l), safe=",")).get("items", [])}
+        except OSError as e:
+            print("Relecture groupée ratée :", e); lus = {}
+        for i in set(l) - set(lus):
+            try:
+                lus[i] = ebay(tok, "item/" + urllib.parse.quote(i, safe=""))
+            except urllib.error.HTTPError as e:
+                if e.code == 404:
+                    lus[i] = None
+                else:
+                    bilan["erreurs"] += 1  # reste suivie, relue au prochain passage
+            except OSError:
+                bilan["erreurs"] += 1
+        return [cloture(ids[i], it) for i, it in lus.items() if i in ids]
+    tous = list(ids)
+    with ThreadPoolExecutor(4) as ex:
+        return [x for r in ex.map(lot, [tous[i:i + 20] for i in range(0, len(tous), 20)]) for x in r]
+
+def tout(params, maxi=10**9):
+    """Lit la table par pages de 1 000."""
+    res = []
+    while len(res) < maxi:
+        page = supabase("GET", f"?{params}&order=id&limit=1000&offset={len(res)}", table=EBAY)
+        res += page
+        if len(page) < 1000:
+            break
+    return res
+
+def envoyer(lignes):
+    for i in range(0, len(lignes), 500):
+        supabase("POST", "?on_conflict=id", lignes[i:i + 500], EBAY)
 
 def main():
     cle, tok = os.environ.get("SUPABASE_KEY"), token()
     if not cle and os.environ.get("GITHUB_ACTIONS"):
         raise SystemExit("Secret SUPABASE_KEY absent : Settings > Secrets and variables > Actions")
-    lignes = collecte(tok)
+    bilan = Counter(erreurs=0)
+    lignes = collecte(tok, bilan)
     if not cle:
-        return print("\n".join(f'{l["montant"]:.2f}€ {l["serie"]} {l["carte_id"]} {l["carte"]} | {l["titre"]}' for l in lignes))
-    for i in range(0, len(lignes), 500):
-        supabase("POST", "?on_conflict=id", lignes[i:i + 500], EBAY)
-    closes = [cloture(tok, x) for x in supabase("GET", f"?statut=eq.suivie&fin_enchere=lt.{iso(now)}&order=fin_enchere&limit=1000", table=EBAY)]
-    if closes:
-        supabase("POST", "?on_conflict=id", closes, EBAY)
-    print("Closes :", dict(Counter(x["statut"] for x in closes)))
+        return print("\n".join(f'{l["montant"]:.2f}€ {l["serie"]} {l["carte_id"]} {l["carte"]} | {l["titre"]}' for l in lignes.values()))
+    # une annonce vendue reste parfois quelques heures dans la recherche : ne pas écraser son résultat
+    finies = {x["id"] for x in tout(f"select=id&statut=neq.suivie&vu_le=gte.{iso(now - timedelta(days=7))}")}
+    envoyer([l for i, l in lignes.items() if i not in finies])
+    # à relire : enchères finies, achats immédiats sortis de la recherche
+    colonnes = "select=*&statut=eq.suivie"
+    a_relire = tout(f"{colonnes}&type_vente=eq.ENCHERE&date_fin=lt.{iso(now)}") + tout(f"{colonnes}&type_vente=eq.DIRECT&vu_le=lt.{iso(now)}", 10000)
+    closes = relire(tok, a_relire, bilan)
+    envoyer(closes)
+    statuts = Counter(x["statut"] for x in closes)
+    ligne_bilan = dict(debut=iso(now), vues=bilan["vues"], reconnues=bilan["reconnues"], nouvelles=len(tout(f"select=id&created_at=gte.{iso(now)}")),
+                       vendues=statuts["vendue"], invendues=statuts["invendue"], perdues=statuts["perdue"], ecartees=statuts["ecartee"], erreurs=bilan["erreurs"])
+    supabase("POST", "", ligne_bilan, TABLE.replace("gcc_ventes", "ebay_passages"))
+    print(ligne_bilan, "| relues :", len(a_relire))
+    if bilan["erreurs"] > 100:
+        raise SystemExit("Trop d'appels eBay ratés : passage incomplet")  # GitHub prévient par mail
 
 if __name__ == "__main__":
     main()
