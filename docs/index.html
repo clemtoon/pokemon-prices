@@ -70,23 +70,23 @@ nav button{grid-row:1;position:relative;display:grid;place-items:center;border-r
 nav img{background:none;border-radius:0;filter:brightness(0);opacity:.42;transition:opacity .2s,scale .35s var(--rebond)}.nuit nav img{filter:brightness(0) invert(1)}nav [aria-pressed=true] img{filter:none!important;opacity:1}
 
 .tampon{display:inline-block;width:27px;height:20px;fill:currentColor;stroke:none;vertical-align:-5px;color:var(--encre)}
-#rapides .tampon{width:43px;height:32px;color:inherit;vertical-align:middle}
-/* Édition et état (ou note) : en un geste */
-#rapides{display:flex;gap:8px;padding-block:4px 6px}#etats,.reglette{flex:1;min-width:0}#etats{display:flex;gap:5px}
-#rapides button{flex:1 1 0;min-height:44px;border-radius:9px;font-size:14px;font-weight:700}
-.ed1{display:grid;place-items:center;flex:none;width:60px;min-height:44px;border-radius:22px;background:var(--voile);color:var(--doux-ciel);cursor:pointer}
+#rapides .tampon{width:53px;height:39px;color:inherit;vertical-align:middle}
+/* Édition et état (ou note) : en un geste ; 52 px de haut dans les deux onglets, pour qu'Édition 1 ne bouge pas de l'un à l'autre */
+#rapides{display:flex;height:62px;gap:8px;padding-block:4px 6px}#etats,.reglette{flex:1;min-width:0}#etats{display:flex;gap:5px}
+#rapides button{flex:1 1 0;border-radius:9px;font-size:14px;font-weight:700}
+.ed1{display:grid;place-items:center;flex:none;width:70px;border-radius:26px;background:var(--voile);color:var(--doux-ciel);cursor:pointer}
 .ed1 input{position:absolute;opacity:0;pointer-events:none}.ed1:has(:checked){background:var(--accent);color:var(--sur)}.ed1:has(:checked) .tampon{animation:tamponner .38s var(--glisse)}@keyframes tamponner{0%{scale:1.9;rotate:-14deg;opacity:0}55%{scale:.86;rotate:3deg;opacity:1}}.ed1:has(:focus-visible){outline:3px solid var(--lien);outline-offset:2px}
 #rapides .etat-carte{color:#fff!important;font-weight:800;background:var(--etat)!important}
 #etats:has([aria-pressed=true]) [aria-pressed=false]{opacity:.45}#rapides .etat-carte[aria-pressed=true]{box-shadow:0 0 0 2px var(--fond),0 0 0 4px var(--encre)}
 /* Réglette des notes : deux curseurs superposés, seules les poignées (28 px) prennent le doigt ; --bas et --haut : bornes, de 0 à 9 */
-.reglette{background:var(--voile);border-radius:22px;padding:4px 10px}
-.reglette .piste{position:relative;height:38px}.reglette .piste::before,.reglette .piste::after{content:"";position:absolute;top:16px;height:6px;border-radius:99px;left:14px;right:14px;background:color-mix(in srgb,var(--encre) 16%,transparent)}
+.reglette{background:var(--voile);border-radius:26px;padding:2px 12px}
+.reglette .piste{position:relative;height:28px}.reglette .piste::before,.reglette .piste::after{content:"";position:absolute;top:11px;height:6px;border-radius:99px;left:14px;right:14px;background:color-mix(in srgb,var(--encre) 16%,transparent)}
 .reglette .piste::after{right:auto;left:calc(14px + (100% - 28px)*var(--bas)/9);width:calc((100% - 28px)*(var(--haut) - var(--bas))/9);background:var(--accent)}
-.reglette input{position:absolute;z-index:1;inset:0;width:100%;height:38px;margin:0;background:none;-webkit-appearance:none;appearance:none;pointer-events:none;box-shadow:none!important}
+.reglette input{position:absolute;z-index:1;inset:0;width:100%;height:28px;margin:0;background:none;-webkit-appearance:none;appearance:none;pointer-events:none;box-shadow:none!important}
 .reglette input::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:28px;height:28px;border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 1px 5px #0005;cursor:grab}
 .reglette input::-moz-range-thumb{pointer-events:auto;box-sizing:border-box;width:28px;height:28px;border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 1px 5px #0005;cursor:grab}
 .reglette input::-webkit-slider-thumb{transition:scale .3s var(--rebond)}.reglette input:active::-webkit-slider-thumb{scale:1.2}.reglette input:focus-visible::-webkit-slider-thumb{outline:3px solid var(--lien);outline-offset:2px}.reglette input:focus-visible::-moz-range-thumb{outline:3px solid var(--lien);outline-offset:2px}
-.reglette .echelle{display:flex;margin-inline:calc(14px - (100% - 28px)/18)}#rapides .echelle button{min-height:32px;color:var(--doux-ciel)}#rapides .echelle button[aria-pressed=true]{color:var(--encre);font-weight:800}#rapides .echelle button[aria-pressed=false]{opacity:.6}
+.reglette .echelle{display:flex;margin-inline:calc(14px - (100% - 28px)/18)}#rapides .echelle button{position:relative;height:20px;line-height:20px;color:var(--doux-ciel)}#rapides .echelle button[aria-pressed=true]{color:var(--encre);font-weight:800}#rapides .echelle button[aria-pressed=false]{opacity:.6}.echelle button::after{content:"";position:absolute;inset:0 0 -12px} /* le doigt peut viser un peu plus bas */
 /* états aux couleurs proches de celles de Cardmarket */
 .etat-carte{--etat:var(--doux);justify-self:start;border-radius:6px;padding:1px 7px;font-size:13px;font-weight:800;color:#fff;background:var(--etat)}
 .NM{--etat:#1c7a42}.EX{--etat:#5a7318}.GD{--etat:#946100}.LP{--etat:#b34f00}.PL{--etat:#c2375c}.PO{--etat:#9c1629}
@@ -159,7 +159,7 @@ footer{margin-top:36px}
 summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--lien);font-weight:700}
 pre{font:13px/1.5 ui-monospace,monospace;background:var(--creux);border-radius:12px;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere}
 
-@media(max-width:359px){#rapides button{font-size:13px}#rapides{gap:6px}#etats{gap:3px}.ed1{width:50px}.haut h2{font-size:17px}#ventes a{grid-template-columns:52px minmax(0,1fr) auto;column-gap:10px}#ventes img{width:52px;height:73px}#regler{padding:0 14px}}
+@media(max-width:359px){#rapides button{font-size:13px}#rapides{gap:6px}#etats{gap:3px}.ed1{width:60px}#rapides .tampon{width:47px;height:35px}.haut h2{font-size:17px}#ventes a{grid-template-columns:52px minmax(0,1fr) auto;column-gap:10px}#ventes img{width:52px;height:73px}#regler{padding:0 14px}}
 @media(min-width:700px){:root{--nav:0px}header{top:0}header .large{grid-template-columns:auto 1fr auto auto auto;column-gap:14px}
   .recherche{grid-area:1/2}#regler{grid-area:1/3}header .rond{grid-area:1/5}
   nav{position:relative;left:0;translate:none;bottom:0;width:190px;box-shadow:none;grid-area:1/4}
