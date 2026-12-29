@@ -174,7 +174,7 @@ def relire(tok, lignes, bilan):
     ids = {x["id"]: x for x in lignes}
     def lot(l):
         try:
-            lus = {it["itemId"]: it for it in ebay(tok, "item/get_items?item_ids=" + urllib.parse.quote(",".join(l), safe=",")).get("items", [])}
+            lus = {it["itemId"]: it for it in ebay(tok, "item/?item_ids=" + urllib.parse.quote(",".join(l), safe=",")).get("items", [])}
         except OSError as e:
             print("Relecture groupée ratée :", e); lus = {}
         for i in set(l) - set(lus):

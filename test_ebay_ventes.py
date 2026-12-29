@@ -57,7 +57,7 @@ assert (l["type_vente"], l["montant"], l["offre_possible"], l["date_fin"], l["ur
 assert e.ligne({**res, "itemLocation": {"country": "GB"}}) is None and e.ligne({**res, "itemLocation": {"country": "DE"}, "title": res["title"] + " FR"})
 
 def faux_ebay(tok, chemin):
-    if "get_items" in chemin:
+    if chemin.startswith("item/?item_ids="):
         return {"items": [annonce(1, itemId="1")]}
     raise urllib.error.HTTPError("", 404 if "/2" in chemin else 429, "", {}, None)
 e.ebay = faux_ebay
