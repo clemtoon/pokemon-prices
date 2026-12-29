@@ -82,6 +82,7 @@ img{object-fit:contain;display:block;background:var(--creux);border-radius:7px}i
 .haut{display:flex;gap:16px;align-items:flex-start}.haut>img{width:104px;height:145px;flex:none}.haut div{flex:1;min-width:0;display:grid;justify-items:start;gap:4px}
 .haut h2{font-size:20px;overflow-wrap:anywhere}.haut:has(#fermer) h2{padding-right:50px}#fermer{position:absolute;right:0;top:8px;font-size:18px}
 .mediane{font-size:clamp(28px,9vw,40px);line-height:1.15;border-radius:12px;padding:6px 13px;margin:8px 0 6px}
+.cm{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 12px;margin-top:8px;color:inherit;text-decoration:none;font-size:15px}.cm img{width:26px;height:26px;padding:3px;background:#fff;border-radius:6px}
 .notes{display:grid;margin-top:16px}
 .notes button{border-top:1.5px solid var(--trait);padding:11px 0;display:grid;grid-template-columns:1fr auto;gap:3px 12px;text-align:left;align-items:center;min-height:56px}
 .notes button:disabled{cursor:default;opacity:1}.notes b:nth-child(2){text-align:right;font-variant-numeric:tabular-nums}.notes small:nth-child(4){text-align:right}
@@ -232,6 +233,21 @@ function grouper(l, cle) {
 const notation = v => [v.societe_gradation, v.note].filter(Boolean).join(" ") || ETATS[v.etat] || "État inconnu";
 const refCarte = v => v.serie + "|" + v.carte_id;
 
+// Lien Cardmarket filtré, repris de prix_wizard : cardmarket.json donne le chemin de chaque carte (id TCGdex), relevé car il ne se devine pas
+const SETS = {"Set de base": "base1", "Base Set": "base1", Jungle: "base2", Fossile: "base3", Fossil: "base3", "Team Rocket": "base5", "Neo Genesis": "neo1", "Neo Discovery": "neo2",
+  "Neo Revelation": "neo3", "Neo Destiny": "neo4", "Promo Black Star Wizards": "basep", Promo: "basep", Expedition: "ecard1", Aquapolis: "ecard2"};
+const LANGUES = {English: 1, French: 2, Japanese: 7}, ETAT_MIN = {MT: 1, NM: 2, EX: 3, TBE: 4, GD: 4, LP: 5, PL: 6, PO: 7}; // TBE n'existe pas sur Cardmarket : Good minimum
+let chemins = {};
+function lienCardmarket(v) {
+  const langue = source.langue && form.langue.value || v.langue || "French", edition = form.edition.value;
+  const q = new URLSearchParams({language: LANGUES[langue], minCondition: ETAT_MIN[form.etat.value] ?? 4}); // comme prix_wizard : Good minimum par défaut
+  if (edition === "Edition 1" || edition === "1st Edition") q.append("isFirstEd", "Y");
+  if (edition === "Unlimited") q.append("isFirstEd", "N");
+  const chemin = langue !== "Japanese" && chemins[`${SETS[v.serie]}-${v.carte_id?.split("/")[0].replace(/^0+/, "")}`]; // les séries japonaises ont une autre numérotation
+  if (!chemin) q.append("searchString", v.carte.replace(/^[A-Z]{2,3} A | (Holo|Reverse)\b/g, ""));
+  return `https://www.cardmarket.com/fr/Pokemon/Products/${chemin ? "Singles/" + chemin : "Search"}?${q}`;
+}
+
 function requete() {
   const f = Object.fromEntries(new FormData(form)), q = new URLSearchParams(source.fixe);
   if (carte) { q.append("serie", "eq." + carte.serie); q.append("carte_id", "eq." + carte.carte_id); }
@@ -282,7 +298,8 @@ function dessinerChoix(n = 6) {
     const b = el("button");
     b.type = "button";
     b.append(image(l.find(v => v.image_url)?.image_url, l.some(holo)), el("b", l[0].carte), el("small", `${l[0].serie} ${l[0].carte_id}`), el("small", `${nombre(l.length)} vente${l.length > 1 ? "s" : ""}`));
-    b.onclick = () => ouvrir({serie: l[0].serie, carte_id: l[0].carte_id});
+    const {serie, carte_id, langue} = l[0];
+    b.onclick = () => ouvrir({serie, carte_id, langue, carte: l[0].carte, image_url: l.find(v => v.image_url)?.image_url});
     return b;
   }));
   $("toutes").hidden = cartes.length <= n; $("toutes").textContent = `Voir les ${nombre(cartes.length)} cartes`;
@@ -291,17 +308,21 @@ function dessinerChoix(n = 6) {
 function dessinerFiche(cartes) {
   // prix affichés pour une seule carte à la fois, et jamais sur un extrait trié par prix
   const complet = ventes.length === total;
-  $("fiche").hidden = !ventes.length || !(carte || form.texte.value.trim()) || cartes.length !== 1 || !(complet || $("tri").value === "date.desc");
+  const vide = carte && !ventes.length; // la fiche reste, pour aller sur Cardmarket ou revenir en arrière
+  $("fiche").hidden = !vide && (!(carte || form.texte.value.trim()) || cartes.length !== 1 || !(complet || $("tri").value === "date.desc"));
   if ($("fiche").hidden) return;
-  const v = ventes[0], haut = el("div", null, "haut"), infos = el("div"), prix = ventes.map(x => x.montant), notes = el("div", null, "notes");
+  const v = ventes[0] ?? carte, haut = el("div", null, "haut"), infos = el("div"), prix = ventes.map(x => x.montant), notes = el("div", null, "notes");
   infos.append(el("h2", v.carte), el("small", `${v.serie} ${v.carte_id}`));
-  haut.append(image(ventes.find(x => x.image_url)?.image_url, ventes.some(holo)), infos);
+  haut.append(image((ventes.find(x => x.image_url) ?? carte)?.image_url, holo(v) || ventes.some(holo)), infos);
   if (carte) {
     const x = el("button", "✕", "rond"); x.type = "button"; x.id = "fermer"; x.setAttribute("aria-label", "Revenir à toutes les cartes");
     x.onclick = () => ouvrir(null); haut.append(x);
   }
+  const cm = el("a", null, "leger cm"), logo = new Image();
+  cm.href = lienCardmarket(v); cm.target = "_blank"; cm.rel = "noopener"; logo.src = "cardmarket.svg"; logo.alt = ""; cm.append(logo, "Cardmarket");
+  if (vide) { infos.append(cm); $("fiche").replaceChildren(haut); return; }
   infos.append(el("b", euros(mediane(ventes)), "etiquette mediane"),
-    el("small", `prix médian${complet ? "" : ` des ${nombre(ventes.length)} dernières ventes`} · de ${euros(Math.min(...prix))} à ${euros(Math.max(...prix))}`));
+    el("small", `prix médian${complet ? "" : ` des ${nombre(ventes.length)} dernières ventes`} · de ${euros(Math.min(...prix))} à ${euros(Math.max(...prix))}`), cm);
   const groupes = grouper(ventes, notation).sort((a, b) => b.length - a.length), haute = Math.max(...groupes.map(mediane));
   const lignes = n => notes.replaceChildren(...groupes.slice(0, n).sort((a, b) => mediane(b) - mediane(a)).map(l => {
     const b = el("button"), m = mediane(l), p = l.map(x => x.montant), barre = el("i"), {societe_gradation: s, note, etat} = l[0];
@@ -525,6 +546,7 @@ $("regler").onclick = () => $("reglages").showModal();
 $("voir").onclick = () => $("reglages").close();
 $("effacer").onclick = () => { const t = form.texte.value; form.reset(); form.texte.value = t; relancer(); };
 $("tri").onchange = afficher;
+fetch("cardmarket.json").then(r => r.json()).then(c => { chemins = c; dessinerFiche(dessinerChoix()); }).catch(() => {}); // sans lui, le lien mène à la recherche Cardmarket
 const rhabiller = () => { habiller(); document.querySelector("meta[name=theme-color]").content = getComputedStyle(document.documentElement).getPropertyValue("--barre-etat"); };
 rhabiller(); setInterval(rhabiller, 60000); document.addEventListener("visibilitychange", rhabiller);
 choisir("ebay");
