@@ -18,7 +18,7 @@ header .large{padding-block:12px;display:grid;gap:10px;grid-template-columns:1fr
 header :focus-visible{outline-color:var(--jaune)}
 h1{font:800 20px/1.1 var(--rond);margin:0}
 .sources{display:flex;background:#ffffff1f;border-radius:99px;padding:3px}
-.sources button{border:0;background:none;border-radius:99px;min-height:38px;padding:0 16px;font-weight:700}
+.sources button{border:0;background:none;border-radius:99px;min-height:44px;padding:0 13px;font-weight:700}
 .sources [aria-pressed=true]{background:var(--jaune);color:#16245c}
 #recherche{grid-column:1/-1;width:100%;height:52px;border:0;border-radius:14px;padding:0 16px;font-size:18px;background:#fff;color:#10183a;color-scheme:light}
 #recherche::placeholder{color:#565f80}
@@ -46,12 +46,17 @@ img{object-fit:contain;display:block}
 .notes small:nth-child(4){text-align:right}
 .notes i{grid-column:1/-1;height:4px;border-radius:0 4px 4px 0;background:var(--jaune);margin-top:4px}
 .titre{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0 10px}.titre h2{margin:0}
-.titre select{height:44px;border:0;background:none;color:var(--action);font-size:15px;font-weight:600}
+#ventes .prix{display:grid}.titre select{height:44px;border:0;background:none;color:var(--action);font-size:15px;font-weight:600}
 #ventes{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));list-style:none;margin:0;padding:0}
 #ventes a{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;background:var(--bloc);border:1px solid var(--trait);border-radius:16px;padding:10px 14px 10px 10px;color:inherit;text-decoration:none;height:100%}
 #ventes img{width:52px;height:76px}#ventes div{min-width:0;display:grid;gap:2px}#ventes b{overflow-wrap:anywhere;line-height:1.2}
 #ventes .prix{text-align:right}#ventes .prix b{font:800 19px/1.2 var(--rond);white-space:nowrap}
 .note{justify-self:start;border:1px solid var(--trait);border-radius:6px;padding:1px 7px;font-size:13px;font-weight:700}
+#suivi>div{background:var(--bloc);border:1px solid var(--trait);border-radius:18px;padding:16px;margin-top:16px}
+#suivi dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:14px;margin:12px 0 0}#suivi dt{color:var(--doux);font-size:14px}#suivi dd{margin:0;font:800 24px/1.2 var(--rond)}
+#suivi table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:8px}#suivi th,#suivi td{text-align:right;padding:9px 0;border-top:1px solid var(--trait)}
+#suivi th{color:var(--doux);font-size:14px;font-weight:600;border:0}#suivi :is(th,td):first-child{text-align:left}
+#suivi .alerte{background:light-dark(#fff3c4,#4a3a05);border-color:light-dark(#d9a400,#8a6d10)}
 .plus{width:100%;min-height:50px;border:1px solid var(--trait);border-radius:14px;background:var(--bloc);font-weight:700;margin-top:12px}
 #fiche .plus{background:#ffffff1f;border:0}
 footer{margin-top:36px;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
@@ -63,7 +68,7 @@ pre{font:13px/1.5 ui-monospace,monospace;background:var(--bloc);border:1px solid
 <form id="filtres" role="search">
 <header><div class="large">
   <h1>Cote Wizards</h1>
-  <div class="sources" role="group" aria-label="Source des ventes"><button type="button" data-source="gcc">GCC</button><button type="button" data-source="ebay">eBay</button></div>
+  <div class="sources" role="group" aria-label="Source des ventes"><button type="button" data-source="gcc">GCC</button><button type="button" data-source="ebay">eBay</button><button type="button" data-source="suivi">Suivi</button></div>
   <input id="recherche" name="texte" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Carte, série ou numéro" placeholder="Ectoplasma fossile, 4/102…">
 </div></header>
 <div class="large"><div class="pilules">
@@ -71,6 +76,7 @@ pre{font:13px/1.5 ui-monospace,monospace;background:var(--bloc);border:1px solid
   <select name="mois" aria-label="Période"><option value="3">3 mois</option><option value="12" selected>1 an</option><option value="">Depuis le début</option></select>
   <select name="edition" aria-label="Édition"></select>
   <select name="etat" aria-label="État"></select>
+  <select name="type_vente" aria-label="Type de vente"></select>
   <select name="societe_gradation" aria-label="Société de gradation"></select>
   <select name="note" aria-label="Note"></select>
   <select name="serie" aria-label="Série"></select>
@@ -81,12 +87,15 @@ pre{font:13px/1.5 ui-monospace,monospace;background:var(--bloc);border:1px solid
 </form>
 
 <main class="large">
+<section id="suivi" hidden></section>
+<div id="recherches">
 <section id="choix" hidden><h2>Quelle carte ?</h2><div class="cartes" id="cartes"></div></section>
 <section id="fiche" hidden aria-label="Prix de la carte"></section>
 <div class="titre"><h2 id="etat" role="status"></h2>
   <select id="tri" aria-label="Trier les ventes"><option value="date.desc">Plus récentes</option><option value="montant.desc">Plus chères</option><option value="montant.asc">Moins chères</option></select></div>
 <ul id="ventes"></ul>
 <button type="button" class="plus" id="suite" hidden>Voir plus</button>
+</div>
 <footer><p class="doux" id="intro"></p>
 <details><summary>API</summary>
 <p>Lecture libre, au format JSON, avec la clé publique ci-dessous. Cette requête correspond aux filtres affichés, 1 000 lignes maximum par appel :</p>
@@ -100,11 +109,11 @@ const CLE = "sb_publishable_MCrPiyRtaoLVGOaCpLfQWQ_2EeBnpuU"; // clé publique :
 const SOURCES = {
   gcc: {table: "gcc_ventes", date: "date_vente", listes: ["edition", "societe_gradation", "note", "serie"], langue: true,
     intro: "Ventes conclues sur Graded Card Center : cartes gradées Wizards (FR, EN, JP) et Original Era japonais. Mise à jour chaque nuit."},
-  ebay: {table: "ebay_ventes", date: "fin_enchere", listes: ["edition", "etat", "societe_gradation", "note", "serie"], fixe: {statut: "eq.vendue"},
-    intro: "Enchères eBay.fr terminées avec au moins une offre : Wizards FR, gradées ou non, prix hors port. L'état est lu dans le titre de l'annonce. Mise à jour chaque nuit."},
+  ebay: {table: "ebay_ventes", date: "date_fin", listes: ["edition", "etat", "type_vente", "societe_gradation", "note", "serie"], fixe: {statut: "eq.vendue"},
+    intro: "Ventes réussies sur eBay.fr, enchères et achats immédiats : Wizards FR, gradées ou non, prix hors port. L'état vient du titre ou de la description, sinon de la fiche du vendeur. « Prix max » : le vendeur acceptait les offres, le prix payé peut être plus bas. Mise à jour deux fois par jour."},
 };
-const LISTES = {edition: "Toutes éditions", etat: "Tous états", societe_gradation: "Gradation", note: "Note", serie: "Série"};
-const ETATS = {MT: "Mint", NM: "Near mint", EX: "Excellent", TBE: "Très bon état", GD: "Bon", LP: "Light played", PL: "Played", PO: "Mauvais"};
+const LISTES = {edition: "Toutes éditions", etat: "Tous états", type_vente: "Type de vente", societe_gradation: "Gradation", note: "Note", serie: "Série"};
+const ETATS = {MT: "Mint", NM: "Near mint", EX: "Excellent", TBE: "Très bon état", GD: "Bon", LP: "Light played", PL: "Played", PO: "Mauvais"}, TYPES = {ENCHERE: "Enchères", DIRECT: "Achat immédiat"};
 const MAX = 1000, PAS = 30; // MAX : limite de lignes par appel de l'API
 const $ = id => document.getElementById(id), form = $("filtres");
 const euros = v => v.toLocaleString("fr-FR", {style: "currency", currency: "EUR", maximumFractionDigits: v < 100 ? 2 : 0}), nombre = n => n.toLocaleString("fr-FR");
@@ -165,6 +174,7 @@ function vente(v) {
   a.href = v.url; a.target = "_blank"; a.rel = "noopener";
   infos.append(el("b", v.carte), el("small", [v.serie, v.carte_id, v.edition].filter(Boolean).join(" · ")), el("span", notation(v), "note"));
   prix.append(el("b", euros(v.montant)), el("small", jour(v[source.date])));
+  if (v.offre_possible && !v.nb_offres) prix.append(el("small", "prix max"));
   a.append(image(v.image_url), infos, prix); li.append(a);
   return li;
 }
@@ -256,20 +266,60 @@ async function remplirListes() {
   for (const c in LISTES) {
     form[c].replaceChildren(new Option(LISTES[c], ""));
     form[c].hidden = !s.listes.includes(c);
-    if (choisis[c] && !form[c].hidden) form[c].add(new Option(choisis[c], choisis[c], true, true)); // garde le filtre en changeant de source
+    if (choisis[c] && !form[c].hidden) form[c].add(new Option(ETATS[choisis[c]] ?? choisis[c], choisis[c], true, true)); // garde le filtre en changeant de source
   }
   try {
     const valeurs = await (await lire(s.table + "_filtres?order=valeur")).json();
     if (s !== source) return;
     valeurs.sort((a, b) => a.champ === "note" ? (parseFloat(b.valeur) || 0) - (parseFloat(a.valeur) || 0) : 0);
     for (const v of valeurs) if (s.listes.includes(v.champ) && ![...form[v.champ].options].some(o => o.value === v.valeur))
-      form[v.champ].add(new Option(ETATS[v.valeur] ?? v.valeur, v.valeur));
+      form[v.champ].add(new Option(ETATS[v.valeur] ?? TYPES[v.valeur] ?? v.valeur, v.valeur));
   } catch { /* afficher() signale déjà la panne */ }
 }
 const relancer = () => { clearTimeout(attente); attente = setTimeout(afficher, 250); };
 function ouvrir(c) { carte = c; history.pushState(c, ""); afficher(); scrollTo(0, 0); }
 addEventListener("popstate", e => { carte = e.state; afficher(); }); // le bouton retour du téléphone referme la fiche
+function tuiles(donnees) {
+  const dl = el("dl");
+  for (const [nom, valeur] of donnees) { const d = el("div"); d.append(el("dt", nom), el("dd", nombre(valeur ?? 0))); dl.append(d); }
+  return dl;
+}
+function tableau(titres, lignes) {
+  const t = el("table"), tete = t.createTHead().insertRow(), corps = t.createTBody();
+  for (const x of titres) { const th = el("th", x); th.scope = "col"; tete.append(th); }
+  for (const l of lignes) { const tr = corps.insertRow(); for (const x of l) tr.insertCell().textContent = typeof x === "number" ? nombre(x) : x; }
+  return t;
+}
+async function suivre() {
+  const cle = d => new Date(d).toLocaleDateString("sv-SE", {timeZone: "Europe/Paris"}), court = j => new Date(j + "T12:00").toLocaleDateString("fr-FR", {day: "numeric", month: "short"});
+  const hier = cle(Date.now() - 864e5), depuis = cle(Date.now() - 14 * 864e5), bloc = (titre, ...c) => { const d = el("div"); d.append(el("h2", titre), ...c); d.firstChild.style.margin = 0; return d; };
+  $("suivi").replaceChildren(el("p", "Chargement…"));
+  try {
+    const [passages, gcc] = await Promise.all([`ebay_passages?debut=gte.${depuis}&order=debut.desc`, `gcc_jours?jour=gte.${depuis}&order=jour.desc`].map(async c => (await lire(c)).json()));
+    // un jour compte plusieurs passages : on additionne les nouveautés, pas les annonces en ligne revues à chaque fois
+    const jours = grouper(passages, p => cle(p.debut)).map(l => ({jour: cle(l[0].debut), passages: l.length, vues: Math.max(...l.map(p => p.vues)), reconnues: Math.max(...l.map(p => p.reconnues)),
+      ...Object.fromEntries(["nouvelles", "vendues", "invendues", "perdues", "erreurs"].map(c => [c, l.reduce((s, p) => s + p[c], 0)]))}));
+    const h = jours.find(j => j.jour === hier) ?? {}, dernier = passages[0], blocs = [];
+    if (!dernier || Date.now() - new Date(dernier.debut) > 30 * 36e5) {
+      const b = bloc("Aucun passage eBay depuis plus de 30 heures", el("small", "Relancez « Suivi ventes eBay » dans l'onglet Actions du dépôt GitHub.")); b.className = "alerte"; b.setAttribute("role", "alert"); blocs.push(b);
+    }
+    blocs.push(bloc("eBay hier, " + court(hier), tuiles([["Vendues", h.vendues], ["Invendues", h.invendues], ["Nouvelles annonces", h.nouvelles], ["Reconnues", h.reconnues], ["Vues", h.vues], ["Passages", h.passages]])),
+      bloc("eBay par jour", tableau(["Jour", "Vendues", "Nouvelles", "Perdues", "Erreurs"], jours.map(j => [court(j.jour), j.vendues, j.nouvelles, j.perdues, j.erreurs])),
+        el("small", "Perdues : eBay ne montrait plus l'annonce, le résultat est inconnu. Erreurs : appels eBay ratés, retentés au passage suivant.")),
+      bloc("GCC par jour", tuiles([["Ventes ajoutées hier", gcc.find(j => j.jour === hier)?.nouvelles]]), tableau(["Jour", "Ventes ajoutées"], gcc.map(j => [court(j.jour), j.nouvelles]))));
+    if (dernier) blocs.push(el("p", `Dernier passage eBay : ${new Date(dernier.debut).toLocaleString("fr-FR", {dateStyle: "long", timeStyle: "short"})}`, "doux"));
+    $("suivi").replaceChildren(...blocs);
+  } catch (e) { $("suivi").replaceChildren(el("p", `Impossible de charger le suivi (${e.message}). Rechargez la page.`)); }
+}
 function choisir(nom) {
+  const suivi = nom === "suivi";
+  $("suivi").hidden = !suivi;
+  for (const e of [$("recherches"), $("recherche"), document.querySelector(".pilules"), document.querySelector("footer")]) e.hidden = suivi;
+  if (suivi) {
+    document.querySelectorAll("[data-source]").forEach(b => b.setAttribute("aria-pressed", b.dataset.source === nom));
+    scrollTo(0, 0);
+    return suivre();
+  }
   source = SOURCES[nom];
   $("intro").textContent = source.intro;
   document.querySelectorAll("[data-source]").forEach(b => b.setAttribute("aria-pressed", b.dataset.source === nom));
@@ -282,7 +332,7 @@ form.addEventListener("input", relancer);
 form.addEventListener("submit", e => { e.preventDefault(); document.activeElement.blur(); });
 $("effacer").onclick = () => { const t = form.texte.value; form.reset(); form.texte.value = t; relancer(); };
 $("tri").onchange = afficher;
-choisir("gcc");
+choisir("ebay");
 </script>
 </body>
 </html>

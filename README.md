@@ -23,15 +23,16 @@ Secret en plus : `SUPABASE_KEY` (Supabase > Project Settings > API Keys > Secret
 Test : `python3 test_gcc_ventes.py`.
 
 ## Ventes eBay -> Supabase (`ebay_ventes.py`)
-Chaque nuit, cherche les enchères eBay.fr de toutes les cartes Wizards FR (`cartes_wizards.json`, noms TCGdex), les suit dans la table privée `ebay_ventes`, puis note le prix final une fois closes.
-Pas d'historique avant le premier passage, ni lots, ni achats immédiats, ni promos. `statut = perdue` : eBay ne montrait plus l'annonce, le prix final est inconnu.
-Activation (une fois) : exécuter `ebay_ventes.sql` dans Supabase. Mêmes secrets que ci-dessus (`EBAY_*`, `SUPABASE_KEY`).
-Prix d'une carte par état ou note : `select * from ebay_prix where carte ilike 'ectoplasma' and serie = 'Fossile';`
-Test : `python3 test_ebay_ventes.py`.
+Deux fois par jour, relève les annonces eBay.fr (enchères et achats immédiats) de toutes les cartes Wizards FR (`cartes_wizards.json`, noms TCGdex), puis relit celles qui sont finies ou ont disparu : vendue ou non, prix, état.
+État déduit du titre, puis de la description, puis du champ rempli par le vendeur (`etat_source`). `offre_possible` : le prix payé peut être inférieur à `montant`.
+Pas d'historique avant le premier passage (29/12/2026), ni lots, ni promos, ni achats immédiats sans numéro de carte dans l'annonce.
+`statut` : `suivie`, `vendue`, `invendue`, `perdue` (eBay ne la montre plus), `ecartee` (carte non française). Bilan de chaque passage dans `ebay_passages`.
+Installation : `ebay_ventes.sql` dans Supabase, mêmes secrets que ci-dessus (`EBAY_*`, `SUPABASE_KEY`). Test : `python3 test_ebay_ventes.py`.
+Quota eBay : 5 000 recherches par jour, environ 1 700 par passage. GitHub coupe les tâches planifiées d'un dépôt public après 60 jours sans activité : l'onglet Suivi alerte après 30 h sans passage.
 
 ## Page de consultation (`docs/index.html`)
-https://clemtoon.github.io/pokemon-prices/ : pensée pour le téléphone. Bouton GCC / eBay, recherche (« ectoplasma fossile », « 4/102 »), prix médian d'une carte et détail par note ou état, filtres langue, période, édition, état, société, note, série et prix.
-La source eBay demande d'exécuter `ebay_public.sql` une fois : les ventes eBay deviennent alors lisibles par tous.
+https://clemtoon.github.io/pokemon-prices/ : pensée pour le téléphone. Onglets GCC / eBay / Suivi (lignes récupérées par jour), recherche (« ectoplasma fossile », « 4/102 »), prix médian d'une carte et détail par note ou état, filtres langue, période, édition, état, société, note, série et prix.
+Les ventes eBay réussies sont lisibles par tous, comme celles de GCC.
 Activation (une fois) : Settings > Pages > Deploy from a branch > `main` / `/docs`.
 
 ## API publique
