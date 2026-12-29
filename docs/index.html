@@ -29,7 +29,8 @@ h1{font:800 20px/1.1 var(--rond);margin:0}header:has(#recherche:not([hidden])) h
 #regler span{background:var(--jaune);color:#16245c;border-radius:99px;padding:1px 8px;margin-left:6px;font-size:14px}
 .sources{position:fixed;inset:auto 0 0;height:var(--barre);display:flex;gap:6px;background:var(--nuit);border-top:1px solid #ffffff26;padding:6px 16px calc(6px + env(safe-area-inset-bottom))}
 .sources button{flex:1;border:0;background:none;border-radius:12px;min-height:44px;padding:0 16px;font-weight:700}
-.sources [aria-pressed=true]{background:var(--jaune);color:#16245c}
+.sources [data-source=suivi]{flex:none;width:44px;height:44px;padding:0;border-radius:50%;background:#ffffff1f;display:grid;place-items:center;margin-left:6px}
+.sources button[aria-pressed=true]{background:var(--jaune);color:#16245c}
 #rapides{display:grid;gap:8px;padding-block:12px 4px}
 #rapides div{display:flex;background:var(--bloc);border:1px solid var(--trait);border-radius:14px;overflow:hidden}
 #rapides button{flex:1 1 0;min-height:46px;border:0;border-left:1px solid var(--trait);background:none;padding:0;font-size:15px;font-weight:700}
@@ -97,7 +98,7 @@ pre{font:13px/1.5 ui-monospace,monospace;background:var(--bloc);border:1px solid
   <h1>Cote Wizards</h1>
   <input id="recherche" name="texte" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Carte, série ou numéro" placeholder="Ectoplasma fossile, 4/102…">
   <button type="button" id="regler" aria-haspopup="dialog">Filtres</button>
-  <nav class="sources" aria-label="Source des ventes"><button type="button" data-source="gcc">GCC</button><button type="button" data-source="ebay">eBay</button><button type="button" data-source="suivi">Suivi</button></nav>
+  <nav class="sources" aria-label="Source des ventes"><button type="button" data-source="gcc">GCC</button><button type="button" data-source="ebay">eBay</button><button type="button" data-source="suivi" aria-label="Suivi des relevés" title="Suivi des relevés"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 20v-6M12 20V4M19 20v-10"/></svg></button></nav>
 </div></header>
 <div class="large" id="rapides"></div>
 <dialog id="reglages" aria-labelledby="titre-reglages">
@@ -454,7 +455,7 @@ async function suivre() {
       bloc("GCC par jour", tuiles([["Ventes ajoutées hier", gcc.find(j => j.jour === hier)?.nouvelles]]), tableau(["Jour", "Ventes ajoutées"], gcc.map(j => [court(j.jour), j.nouvelles]))));
     if (dernier) blocs.push(el("p", `Dernier passage eBay : ${new Date(dernier.debut).toLocaleString("fr-FR", {dateStyle: "long", timeStyle: "short"})}`, "doux"));
     $("suivi").replaceChildren(...blocs);
-  } catch (e) { $("suivi").replaceChildren(el("p", `Impossible de charger le suivi (${e.message}). Touchez à nouveau l'onglet pour réessayer.`)); }
+  } catch (e) { $("suivi").replaceChildren(el("p", `Impossible de charger le suivi (${e.message}). Touchez à nouveau le bouton Suivi pour réessayer.`)); }
 }
 let onglet;
 function choisir(nom) {

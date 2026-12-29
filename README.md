@@ -29,10 +29,10 @@ Pas d'historique avant le premier passage (29/12/2026), ni lots, ni promos, ni a
 `statut` : `suivie`, `vendue`, `invendue`, `perdue` (eBay ne la montre plus), `ecartee` (carte non française), `ignoree` (retirée à la main).
 Lecture et corrections (⋯ sur une vente) depuis la page, réservées au compte Supabase dont `app_metadata.admin` vaut `true` ; un passage n'écrase jamais une correction. Bilan de chaque passage dans `ebay_passages`.
 Installation : `ebay_ventes.sql` dans Supabase, mêmes secrets que ci-dessus (`EBAY_*`, `SUPABASE_KEY`). Test : `python3 test_ebay_ventes.py`.
-Quota eBay : 5 000 recherches par jour, environ 1 700 par passage. GitHub coupe les tâches planifiées d'un dépôt public après 60 jours sans activité : l'onglet Suivi alerte après 30 h sans passage.
+Quota eBay : 5 000 recherches par jour, environ 1 700 par passage. GitHub coupe les tâches planifiées d'un dépôt public après 60 jours sans activité : le Suivi alerte après 30 h sans passage.
 
 ## Page de consultation (`docs/index.html`)
-https://clemtoon.github.io/pokemon-prices/ : pensée pour le téléphone, avec une icône et un affichage plein écran une fois ajoutée à l'écran d'accueil (`icone.svg` est la source de `icone.png`). Onglets GCC / eBay / Suivi (lignes récupérées par jour), recherche (« ectoplasma fossile », « 4/102 »), prix médian d'une carte et détail par note ou état, édition et état (ou note sur GCC) en un geste sous la recherche, le reste (langue, période, société, série, prix…) dans « Filtres ».
+https://clemtoon.github.io/pokemon-prices/ : pensée pour le téléphone, avec une icône et un affichage plein écran une fois ajoutée à l'écran d'accueil (`icone.svg` est la source de `icone.png`). Onglets GCC / eBay, petit bouton Suivi (lignes récupérées par jour), recherche (« ectoplasma fossile », « 4/102 »), prix médian d'une carte et détail par note ou état, édition et état (ou note sur GCC) en un geste sous la recherche, le reste (langue, période, société, série, prix…) dans « Filtres ».
 eBay et Suivi demandent de se connecter (une fois par appareil) ; GCC reste public.
 Activation (une fois) : Settings > Pages > Deploy from a branch > `main` / `/docs`.
 
