@@ -60,8 +60,8 @@ header .rond{justify-self:end;background:var(--voile)}header .rond[aria-pressed=
 /* Sélecteur flottant : une seule pastille blanche glisse sous l'onglet ouvert, seul à garder ses couleurs */
 nav{position:fixed;left:50%;translate:-50% 0;bottom:calc(10px + env(safe-area-inset-bottom)*.6);display:grid;grid-template-columns:1fr 1fr;width:228px;height:46px;padding:4px;border-radius:99px;background:var(--piste);box-shadow:0 0 0 3px var(--fond),0 6px 22px #14121c45}
 nav::before{content:"";grid-area:1/1;border-radius:99px;background:#fff;box-shadow:0 1px 4px #14121c40;transition:translate .32s var(--glisse),opacity .2s}
-nav:has([data-source=ebay][aria-pressed=true])::before{translate:100% 0}nav:not(:has([aria-pressed=true]))::before{opacity:0}
-nav button{grid-row:1;position:relative;display:grid;place-items:center;border-radius:99px}nav [data-source=gcc]{grid-column:1}nav [data-source=ebay]{grid-column:2}
+nav:has([data-source=gcc][aria-pressed=true])::before{translate:100% 0}nav:not(:has([aria-pressed=true]))::before{opacity:0}
+nav button{grid-row:1;position:relative;display:grid;place-items:center;border-radius:99px}nav [data-source=ebay]{grid-column:1}nav [data-source=gcc]{grid-column:2}
 nav img{background:none;border-radius:0;filter:brightness(0);opacity:.42;transition:opacity .2s}.nuit nav img{filter:brightness(0) invert(1)}nav [aria-pressed=true] img{filter:none!important;opacity:1}
 
 .tampon{display:inline-block;width:27px;height:20px;fill:currentColor;stroke:none;vertical-align:-5px;color:var(--encre)}
@@ -165,7 +165,7 @@ pre{font:13px/1.5 ui-monospace,monospace;background:var(--creux);border-radius:1
   <div class="recherche"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
     <input id="recherche" name="texte" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Carte, série ou numéro" placeholder="Nom, série ou numéro"></div>
   <button type="button" id="regler" class="plein" aria-haspopup="dialog">Filtres</button>
-  <nav aria-label="Source des ventes"><button type="button" data-source="gcc"><img src="gcc.svg" alt="GCC" width="60" height="20"></button><button type="button" data-source="ebay"><img src="ebay.svg" alt="eBay" width="60" height="24"></button></nav>
+  <nav aria-label="Source des ventes"><button type="button" data-source="ebay"><img src="ebay.svg" alt="eBay" width="60" height="24"></button><button type="button" data-source="gcc"><img src="gcc.svg" alt="GCC" width="60" height="20"></button></nav>
 </div></header>
 <div class="large" id="rapides"><div id="rapide" role="group"></div>
   <label class="ed1" title="Édition 1"><input type="checkbox" name="edition" value="Edition 1" aria-label="Édition 1"><svg class="tampon" aria-hidden="true"><use href="#tampon"/></svg></label></div>
@@ -223,7 +223,7 @@ const SOURCES = {
   gcc: {nom: "GCC", table: "gcc_ventes", champs: "id,carte,carte_id,serie,edition,langue,note,societe_gradation,rarete,montant,date_vente,url,image_url,type_vente,nb_offres,num_certificat", date: "date_vente", listes: ["societe_gradation", "note", "serie"], langue: true, rapide: ["note"],
     intro: "Ventes conclues sur Graded Card Center : cartes gradées Wizards (FR, EN, JP) et Original Era japonais. Mise à jour chaque nuit."},
   ebay: {nom: "eBay", table: "ebay_ventes", champs: "*", date: "date_fin", listes: ["etat", "type_vente", "societe_gradation", "note", "serie"], fixe: {statut: "eq.vendue"}, rapide: ["etat", Object.entries(ETATS)],
-    intro: "Ventes réussies sur eBay.fr, enchères et achats immédiats : Wizards FR, gradées ou non, prix hors port. L'état vient du titre ou de la description, sinon de la fiche du vendeur. « Prix max » : le vendeur acceptait les offres, le prix payé peut être plus bas. Mise à jour deux fois par jour."},
+    intro: "Ventes réussies sur eBay.fr, enchères et achats immédiats : Wizards FR, gradées ou non, prix hors port. L'état vient du titre ou de la description, sinon de la fiche du vendeur. « max » : le vendeur acceptait les offres, le prix payé peut être plus bas. Mise à jour deux fois par jour."},
 };
 // les photos eBay sont enregistrées en 1600 px : bien trop lourd pour une vignette
 const taille = (url, px) => url?.replace(/\/s-l\d+\./, `/s-l${px}.`).replace(/\/width=\d+,/, `/width=${px},`);
@@ -234,7 +234,7 @@ const $ = id => document.getElementById(id), form = $("filtres");
 // GCC vend à l'euro rond ; sur eBay les centimes sont toujours écrits, sauf à partir de 1000 € où ils encombrent (plafond : valeur la plus haute affichée ensemble)
 const monnaie = [0, 2].map(d => new Intl.NumberFormat("fr-FR", {style: "currency", currency: "EUR", minimumFractionDigits: d, maximumFractionDigits: d})), dates = new Intl.DateTimeFormat("fr-FR", {day: "numeric", month: "short", year: "numeric"});
 const euros = (v, plafond = v) => monnaie[source === SOURCES.ebay && plafond < 1000 ? 1 : 0].format(v), nombre = n => n.toLocaleString("fr-FR"), jour = d => dates.format(new Date(d));
-let source = SOURCES.gcc, carte = null, ventes = [], total = 0, visibles = PAS, appel = 0, attente;
+let source = SOURCES.gcc, carte = null, ventes = [], total = 0, visibles = PAS, appel = 0, panne = false, attente;
 
 function el(balise, texte, classe) {
   const e = document.createElement(balise);
@@ -276,12 +276,12 @@ const refCarte = v => v.serie + "|" + v.carte_id;
 const SETS = {"Set de base": "base1", "Base Set": "base1", Jungle: "base2", Fossile: "base3", Fossil: "base3", "Team Rocket": "base5", "Neo Genesis": "neo1", "Neo Discovery": "neo2",
   "Neo Revelation": "neo3", "Neo Destiny": "neo4", "Promo Black Star Wizards": "basep", Promo: "basep", Expedition: "ecard1", Aquapolis: "ecard2"};
 const LANGUES = {English: 1, French: 2, Japanese: 7}, ETAT_MIN = {MT: 1, NM: 2, EX: 3, TBE: 4, GD: 4, LP: 5, PL: 6, PO: 7}; // TBE n'existe pas sur Cardmarket : Good minimum
-const numero = v => v.carte_id?.split("/")[0].replace(/^0+/, "");
+const numero = v => v.carte_id?.split("/")[0].replace(/^(H?)0+/, "$1");
 function scans(v) { // image officielle TCGdex ; les séries japonaises ont une autre numérotation
   const set = SETS[v.serie], langues = v.langue === "English" ? ["en", "fr"] : ["fr", "en"];
   return set && v.langue !== "Japanese" ? langues.map(l => `https://assets.tcgdex.net/${l}/${set.replace(/[\dp]$/, "")}/${set}/${numero(v)}/low.webp`) : [];
 }
-let chemins = {};
+let chemins = {}, catalogue = []; // catalogue : toutes les cartes Wizards FR, même sans vente
 function lienCardmarket(v) {
   const langue = source.langue && form.langue.value || v.langue || "French";
   const q = new URLSearchParams({language: LANGUES[langue], minCondition: ETAT_MIN[form.etat.value] ?? 4}); // comme prix_wizard : Good minimum par défaut
@@ -300,12 +300,11 @@ function notesEntieres(v) {
   return [Math.floor(n), Math.ceil(n)].filter(x => x >= bas && x <= haut).map(x => ({...v, note: String(x)}));
 }
 
+const mots = () => form.texte.value.trim().split(/\s+/).map(m => m.replace(/[^\p{L}\p{N}/'’-]/gu, "")).filter(m => m && !/^(de|du|des)$/i.test(m)); // « yanma de neo »
 function requete(s = source) {
   const f = Object.fromEntries(new FormData(form)), q = new URLSearchParams(s.fixe);
   if (carte) { q.append("serie", "eq." + carte.serie); q.append("carte_id", "eq." + carte.carte_id); }
-  else for (const mot of f.texte.trim().split(/\s+/)) {
-    const m = mot.replace(/[^\p{L}\p{N}/'’-]/gu, "");
-    if (!m) continue;
+  else for (const m of mots()) {
     if (/^\w*\d+\//.test(m)) q.append("carte_id", "ilike." + m + "*");
     // "e" devient "_" (n'importe quel caractère) : "salameche" trouve "Salamèche"
     else { const t = `"*${m.replace(/[eéèêë]/gi, "_")}*"`; q.append("or", `(carte.ilike.${t},serie.ilike.${t})`); }
@@ -412,13 +411,20 @@ function montrer(v) {
   history.pushState(carte, ""); // le bouton retour du téléphone referme la vente
   d.showModal(); d.scrollTop = 0;
 }
+const simple = t => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+function sansVente(groupes) { // cartes du catalogue qui répondent à la recherche, pour ouvrir quand même leur page Cardmarket
+  const m = mots().map(simple), cle = v => v.serie + "|" + numero(v), vues = new Set(groupes.map(l => cle(l[0])));
+  if (carte || panne || !m.length || source.langue && !["", "French"].includes(form.langue.value)) return [];
+  return catalogue.filter(c => !vues.has(cle(c)) && (!form.serie.value || form.serie.value === c.serie)
+    && m.every(x => /^\w*\d+\//.test(x) ? simple(c.carte_id).startsWith(x) : simple(c.carte + " " + c.serie).includes(x)));
+}
 function dessinerChoix(n = 6) {
-  const cartes = grouper(ventes.filter(v => v.carte_id), refCarte).sort((a, b) => b.length - a.length);
+  const vendues = grouper(ventes.filter(v => v.carte_id), refCarte).sort((a, b) => b.length - a.length), cartes = [...vendues, ...sansVente(vendues).map(c => [c])];
   $("choix").hidden = !!carte || !form.texte.value.trim() || cartes.length < 2;
   $("cartes").replaceChildren(...$("choix").hidden ? [] : cartes.slice(0, n).map(l => {
     const b = el("button");
     b.type = "button";
-    b.append(image([...scans(l[0]), l.find(v => v.image_url)?.image_url], l.some(holo)), el("b", l[0].carte), el("small", l[0].serie), el("small", l[0].carte_id), el("small", `${nombre(l.length)} vente${l.length > 1 ? "s" : ""}`));
+    b.append(image([...scans(l[0]), l.find(v => v.image_url)?.image_url], l.some(holo)), el("b", l[0].carte), el("small", l[0].serie), el("small", l[0].carte_id), el("small", l[0].montant ? `${nombre(l.length)} vente${l.length > 1 ? "s" : ""}` : "Aucune vente"));
     const {serie, carte_id, langue} = l[0];
     b.onclick = () => ouvrir({serie, carte_id, langue, carte: l[0].carte, image_url: l.find(v => v.image_url)?.image_url});
     return b;
@@ -429,12 +435,12 @@ function dessinerChoix(n = 6) {
 function dessinerFiche(cartes) {
   // prix affichés pour une seule carte à la fois, et jamais sur un extrait trié par prix
   const complet = ventes.length === total;
-  const vide = carte && !ventes.length; // la fiche reste, pour aller sur Cardmarket ou revenir en arrière
+  const seule = carte ?? (cartes.length === 1 ? cartes[0][0] : null), vide = seule && !ventes.length; // la fiche reste, pour aller sur Cardmarket ou revenir en arrière
   $("fiche").hidden = !vide && (!(carte || form.texte.value.trim()) || cartes.length !== 1 || !(complet || $("tri").value === "date.desc"));
   if ($("fiche").hidden) return;
-  const v = ventes[0] ?? carte, haut = el("div", null, "haut"), infos = el("div"), prix = ventes.map(x => x.montant), max = Math.max(...prix), notes = el("div", null, "notes");
+  const v = ventes[0] ?? seule, haut = el("div", null, "haut"), infos = el("div"), prix = ventes.map(x => x.montant), max = Math.max(...prix), notes = el("div", null, "notes");
   infos.append(el("h2", v.carte), el("small", `${v.serie} · ${v.carte_id}`));
-  haut.append(image((ventes.find(x => x.image_url) ?? carte)?.image_url, holo(v) || ventes.some(holo)), infos);
+  haut.append(image([(ventes.find(x => x.image_url) ?? seule)?.image_url, ...scans(v)], holo(v) || ventes.some(holo)), infos);
   if (carte) {
     const x = el("button", "✕", "rond"); x.type = "button"; x.id = "fermer"; x.setAttribute("aria-label", "Revenir à toutes les cartes");
     x.onclick = () => ouvrir(null); haut.append(x);
@@ -523,18 +529,21 @@ async function afficher() {
   try {
     const d = m.pret ?? await m.promesse;
     if (n !== appel) return; // une recherche plus récente est partie
-    ventes = d.ventes; total = d.total; visibles = PAS;
-    $("etat").textContent = total ? `${nombre(total)} vente${total > 1 ? "s" : ""} ${source.nom}` : "Aucune vente. Essayez une période plus longue ou moins de filtres.";
+    ventes = d.ventes; total = d.total; visibles = PAS; panne = false;
+    $("etat").textContent = total ? `${nombre(total)} vente${total > 1 ? "s" : ""} ${source.nom}` : "Aucune vente " + source.nom;
     // la même recherche se prépare sur l'autre onglet, pour y passer sans attendre
     setTimeout(() => { if (n === appel && (autre === SOURCES.gcc || session)) charger(autre, requete(autre)); }, 300);
   } catch (e) {
     if (n !== appel) return;
-    ventes = []; total = 0;
+    ventes = []; total = 0; panne = true;
     $("etat").textContent = `Impossible de charger les ventes (${e.message}). Touchez à nouveau l'onglet pour réessayer.`;
   }
   $("recherches").classList.remove("attente");
   $("voir").textContent = total ? `Voir ${total > 1 ? `les ${nombre(total)} ventes` : "la vente"}` : "Aucune vente";
-  dessinerFiche(dessinerChoix()); dessinerVentes();
+  const cartes = dessinerChoix();
+  $("tri").hidden = !total;
+  if (!total && !cartes.length && !carte && !panne) $("etat").textContent += ". Essayez une période plus longue ou moins de filtres.";
+  dessinerFiche(cartes); dessinerVentes();
 }
 $("toutes").onclick = () => dessinerChoix(Infinity);
 $("suite").onclick = async () => {
@@ -699,7 +708,9 @@ $("regler").onclick = () => $("reglages").showModal();
 $("voir").onclick = () => $("reglages").close();
 $("effacer").onclick = () => { const t = form.texte.value; form.reset(); form.texte.value = t; relancer(); };
 $("tri").onchange = afficher;
-fetch("cardmarket.json").then(r => r.json()).then(c => { chemins = c; dessinerFiche(dessinerChoix()); }).catch(() => {}); // sans lui, le lien mène à la recherche Cardmarket
+const lireFichier = (nom, garder) => fetch(nom).then(r => r.json()).then(d => { garder(d); dessinerFiche(dessinerChoix()); }).catch(() => {});
+lireFichier("cardmarket.json", c => chemins = c); // sans lui, le lien mène à la recherche Cardmarket
+lireFichier("cartes_wizards.json", c => catalogue = Object.entries(c).flatMap(([serie, {total, cartes}]) => Object.entries(cartes).map(([n, carte]) => ({serie, carte, carte_id: `${n}/${total}`}))));
 const rhabiller = () => { habiller(); document.querySelector("meta[name=theme-color]").content = getComputedStyle(document.documentElement).getPropertyValue("--barre-etat"); };
 rhabiller(); setInterval(rhabiller, 60000); document.addEventListener("visibilitychange", rhabiller);
 choisir("ebay");

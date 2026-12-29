@@ -15,7 +15,7 @@ from ebay_pokemon import EST_LOT, RECENTS, iso, now, sans_accents, token
 from gcc_ventes import TABLE, supabase
 
 EBAY = TABLE.replace("gcc_ventes", "ebay_ventes")
-SERIES = json.loads(Path(__file__).with_name("cartes_wizards.json").read_text())
+SERIES = json.loads((Path(__file__).parent / "docs/cartes_wizards.json").read_text())
 MOTS_SERIE = {"Set de base": r"set de base|base set|\bsdb\b", "Jungle": "jungle", "Fossile": "fossile?", "Team Rocket": "team rocket",
               "Neo Genesis": "genesis", "Neo Discovery": "discovery", "Neo Revelation": "revelation", "Neo Destiny": "destiny",
               "Expedition": "expedition", "Aquapolis": "aquapolis"}
