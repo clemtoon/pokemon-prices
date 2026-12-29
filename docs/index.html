@@ -65,14 +65,15 @@ nav [aria-pressed=true] span{opacity:1;box-shadow:0 0 0 2px var(--fond),0 0 0 4.
 .tampon{display:inline-block;width:27px;height:20px;fill:currentColor;stroke:none;vertical-align:-5px;color:var(--encre)}
 #rapides .tampon{width:43px;height:32px;color:inherit;vertical-align:middle}
 /* Édition et état (ou note) : en un geste */
-#rapides{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding-block:4px 6px}#rapides>div{display:flex;gap:5px}
+#rapides{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding-block:4px 6px}#rapide{display:flex;gap:5px}
 #rapides button{flex:1 1 0;min-height:44px;border-radius:9px;font-size:14px;font-weight:700;background:var(--voile)}
-#rapides>:first-child{background:var(--voile);border-radius:99px;padding:3px;gap:0}#rapides>:first-child button{background:none;border-radius:99px;font-size:15px;font-weight:650;color:var(--doux-ciel)}
+.ed1{display:grid;place-items:center;min-height:46px;border-radius:99px;background:var(--voile);color:var(--doux-ciel);cursor:pointer;transition:background-color .2s,color .2s}
+.ed1 input{position:absolute;opacity:0;pointer-events:none}.ed1:has(:checked){background:var(--accent);color:var(--sur)}.ed1:has(:focus-visible){outline:3px solid var(--lien);outline-offset:2px}
 #rapides button[aria-pressed=true]{background:var(--accent);color:var(--sur)}
 #rapides .etat-carte{color:#fff!important;font-weight:800;background:var(--etat)!important}
-#rapides>:has(.etat-carte[aria-pressed=true]) [aria-pressed=false]{opacity:.4}#rapides .etat-carte[aria-pressed=true]{box-shadow:0 0 0 2px var(--fond),0 0 0 4px var(--encre)}
+#rapide:has(.etat-carte[aria-pressed=true]) [aria-pressed=false]{opacity:.4}#rapides .etat-carte[aria-pressed=true]{box-shadow:0 0 0 2px var(--fond),0 0 0 4px var(--encre)}
 /* Réglette des notes : deux curseurs superposés, seules les poignées (28 px) prennent le doigt ; --bas et --haut : bornes, de 0 à 9 */
-#rapides .reglette{position:relative;display:block;background:var(--voile);border-radius:22px;padding:4px 10px}
+.reglette{flex:1;min-width:0;background:var(--voile);border-radius:22px;padding:4px 10px}
 .reglette .piste{position:relative;height:38px}.reglette .piste::before,.reglette .piste::after{content:"";position:absolute;top:16px;height:6px;border-radius:99px;left:14px;right:14px;background:color-mix(in srgb,var(--encre) 16%,transparent)}
 .reglette .piste::after{right:auto;left:calc(14px + (100% - 28px)*var(--bas)/9);width:calc((100% - 28px)*(var(--haut) - var(--bas))/9);background:var(--accent)}
 .reglette input{position:absolute;z-index:1;inset:0;width:100%;height:38px;margin:0;background:none;-webkit-appearance:none;appearance:none;pointer-events:none;box-shadow:none!important}
@@ -118,7 +119,7 @@ dialog .choix{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 18
 #correction>button{width:100%}#correction .danger{color:var(--rouge);margin-bottom:8px}
 label{display:grid;gap:6px;font-size:14px;font-weight:650}
 :is(#reglages,#connexion) :is(select,input){width:100%;height:50px;border:1.5px solid var(--trait);border-radius:12px;background:var(--fond);padding:0 12px;font-size:16px;font-weight:400}
-#reglages .champs{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;margin:16px 0 22px}#reglages label:first-child[hidden]+label{grid-column:1/-1}
+#reglages .champs{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;margin:16px 0 22px}#reglages label:first-child:not([hidden])~.serie{grid-column:1/-1}
 #reglages .champs .actif{border-color:var(--lien);font-weight:700}#reglages .fin{display:grid;grid-template-columns:1fr 2fr;gap:8px}
 #connexion{max-width:440px;margin:28px auto}#connexion h2{font-size:28px}#connexion p{margin:8px 0 18px}#connexion label{margin-bottom:14px}#connexion .erreur{color:var(--rouge);font-weight:650}#connexion button{width:100%}
 #avis{position:fixed;inset:auto 16px calc(var(--nav) + 12px);max-width:488px;margin:auto;z-index:2;background:var(--accent);color:var(--sur);border-radius:16px;padding:6px 6px 6px 18px;display:flex;justify-content:space-between;align-items:center;min-height:56px;font-weight:650}
@@ -134,11 +135,11 @@ footer{margin-top:36px}
 summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--lien);font-weight:700}
 pre{font:13px/1.5 ui-monospace,monospace;background:var(--creux);border-radius:12px;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere}
 
-@media(max-width:359px){#rapides button{font-size:13px}#rapides>div{gap:3px}#regler{padding:0 14px}}
+@media(max-width:359px){#rapides button{font-size:13px}#rapide{gap:3px}#regler{padding:0 14px}}
 @media(min-width:700px){:root{--nav:0px}header{top:0}header .large{grid-template-columns:auto 1fr auto auto auto;column-gap:14px}
   .recherche{grid-area:1/2}#regler{grid-area:1/3}header .rond{grid-area:1/5}
   nav{position:static;height:auto;border:0;padding:0;background:none;grid-area:1/4}nav button{padding:0 4px}nav span{width:92px}
-  #rapides{grid-template-columns:260px 1fr;gap:16px}.mediane{font-size:40px}}
+  #rapides{grid-template-columns:1fr 200px;gap:16px}.mediane{font-size:40px}}
 @media(prefers-reduced-motion:reduce){*,::backdrop{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -153,18 +154,18 @@ pre{font:13px/1.5 ui-monospace,monospace;background:var(--creux);border-radius:1
   <button type="button" id="regler" class="plein" aria-haspopup="dialog">Filtres</button>
   <nav aria-label="Source des ventes"><button type="button" data-source="gcc"><span><img src="gcc.png" alt="GCC" width="66" height="22"></span></button><button type="button" data-source="ebay"><span><img src="ebay.svg" alt="eBay" width="64" height="25"></span></button></nav>
 </div></header>
-<div class="large" id="rapides"></div>
+<div class="large" id="rapides"><div id="rapide" role="group"></div>
+  <label class="ed1" title="Édition 1"><input type="checkbox" name="edition" value="Edition 1" aria-label="Édition 1"><svg class="tampon" aria-hidden="true"><use href="#tampon"/></svg></label></div>
 <dialog id="reglages" aria-labelledby="titre-reglages">
   <h2 id="titre-reglages">Filtres</h2>
   <div class="champs">
   <label>Langue<select name="langue"><option value="">Toutes</option><option value="French" selected>Français</option><option value="English">Anglais</option><option value="Japanese">Japonais</option></select></label>
   <label>Période<select name="mois"><option value="3">3 mois</option><option value="12" selected>1 an</option><option value="">Depuis le début</option></select></label>
-  <label>Édition<select name="edition"></select></label>
   <label>État<select name="etat"></select></label>
   <label>Type de vente<select name="type_vente"></select></label>
   <label>Gradation<select name="societe_gradation"></select></label>
   <label>Note<select name="note"></select></label>
-  <label>Série<select name="serie"></select></label>
+  <label class="serie">Série<select name="serie"></select></label>
   <label>Prix min (€)<input name="min" type="number" inputmode="decimal" min="0" step="any"></label>
   <label>Prix max (€)<input name="max" type="number" inputmode="decimal" min="0" step="any"></label>
   </div>
@@ -205,13 +206,13 @@ const CLE = "sb_publishable_MCrPiyRtaoLVGOaCpLfQWQ_2EeBnpuU"; // clé publique :
 const ETATS = {MT: "Mint", NM: "Near mint", EX: "Excellent", TBE: "Très bon état", GD: "Bon", LP: "Light played", PL: "Played", PO: "Mauvais"}, TYPES = {ENCHERE: "Enchères", DIRECT: "Achat immédiat"}, libelle = v => ETATS[v] ?? TYPES[v] ?? v.replace(/^Edition/, "Édition");
 // rapide : filtre proposé en un geste sous la recherche, à côté de l'édition
 const SOURCES = {
-  gcc: {table: "gcc_ventes", date: "date_vente", listes: ["edition", "societe_gradation", "note", "serie"], langue: true, rapide: ["note"],
+  gcc: {table: "gcc_ventes", date: "date_vente", listes: ["societe_gradation", "note", "serie"], langue: true, rapide: ["note"],
     intro: "Ventes conclues sur Graded Card Center : cartes gradées Wizards (FR, EN, JP) et Original Era japonais. Mise à jour chaque nuit."},
-  ebay: {table: "ebay_ventes", date: "date_fin", listes: ["edition", "etat", "type_vente", "societe_gradation", "note", "serie"], fixe: {statut: "eq.vendue"}, rapide: ["etat", Object.entries(ETATS)],
+  ebay: {table: "ebay_ventes", date: "date_fin", listes: ["etat", "type_vente", "societe_gradation", "note", "serie"], fixe: {statut: "eq.vendue"}, rapide: ["etat", Object.entries(ETATS)],
     intro: "Ventes réussies sur eBay.fr, enchères et achats immédiats : Wizards FR, gradées ou non, prix hors port. L'état vient du titre ou de la description, sinon de la fiche du vendeur. « Prix max » : le vendeur acceptait les offres, le prix payé peut être plus bas. Mise à jour deux fois par jour."},
 };
 const DEFAUTS = {langue: "French", mois: "12"};
-const LISTES = ["edition", "etat", "type_vente", "societe_gradation", "note", "serie"];
+const LISTES = ["etat", "type_vente", "societe_gradation", "note", "serie"];
 const MAX = 1000, PAS = 30; // MAX : limite de lignes par appel de l'API
 const $ = id => document.getElementById(id), form = $("filtres");
 const euros = v => v.toLocaleString("fr-FR", {style: "currency", currency: "EUR", maximumFractionDigits: v < 100 ? 2 : 0}), nombre = n => n.toLocaleString("fr-FR");
@@ -264,10 +265,9 @@ function scans(v) { // image officielle TCGdex ; les séries japonaises ont une 
 }
 let chemins = {};
 function lienCardmarket(v) {
-  const langue = source.langue && form.langue.value || v.langue || "French", choisie = form.edition.value;
+  const langue = source.langue && form.langue.value || v.langue || "French";
   const q = new URLSearchParams({language: LANGUES[langue], minCondition: ETAT_MIN[form.etat.value] ?? 4}); // comme prix_wizard : Good minimum par défaut
-  if (edition1(choisie)) q.append("isFirstEd", "Y");
-  if (choisie === "Unlimited") q.append("isFirstEd", "N");
+  if (form.edition.checked) q.append("isFirstEd", "Y");
   const chemin = langue !== "Japanese" && chemins[`${SETS[v.serie]}-${numero(v)}`]; // les séries japonaises ont une autre numérotation
   if (!chemin) q.append("searchString", v.carte.replace(/^[A-Z]{2,3} A | (Holo|Reverse)\b/g, ""));
   return `https://www.cardmarket.com/fr/Pokemon/Products/${chemin ? "Singles/" + chemin : "Search"}?${q}`;
@@ -299,8 +299,8 @@ function requete() {
     const notes = []; for (let n = bas - .5; n <= haut + .5; n += .5) notes.push(n);
     q.append("note", `in.(${notes}${haut === 10 ? ',"10+"' : ""})`);
   }
-  for (const c of source.listes) if (f[c])
-    q.append(c, c === "edition" && f[c] === "Edition 1" ? 'in.("Edition 1","1st Edition")' : "eq." + f[c]); // GCC nomme autrement les cartes anglaises
+  for (const c of source.listes) if (f[c]) q.append(c, "eq." + f[c]);
+  if (f.edition) q.append("edition", 'in.("Edition 1","1st Edition")'); // GCC nomme autrement les cartes anglaises
   if (f.min) q.append("montant", "gte." + f.min);
   if (f.max) q.append("montant", "lte." + f.max);
   if (f.mois) { const d = new Date(); d.setMonth(d.getMonth() - f.mois); q.append(source.date, "gte." + d.toISOString().slice(0, 10)); }
@@ -392,10 +392,11 @@ function montrerFiltres() {
   for (const c of form.querySelectorAll("#reglages :is(select,input)")) {
     const actif = !c.closest("label").hidden && c.value !== (DEFAUTS[c.name] ?? "");
     c.classList.toggle("actif", actif);
-    if (actif && c.name !== "edition" && c.name !== source.rapide[0]) actifs.push(c);
+    if (actif && c.name !== source.rapide[0]) actifs.push(c);
     if (c.closest("label").hidden || !c.value && c.name !== "mois") continue;
-    resume.push(edition1(c.value) ? tampon() : c.options ? (c.name === "note" ? "Note " : "") + c.selectedOptions[0].text : `${c.name === "min" ? "dès" : "jusqu'à"} ${euros(+c.value)}`);
+    resume.push(c.options ? (c.name === "note" ? "Note " : "") + c.selectedOptions[0].text : `${c.name === "min" ? "dès" : "jusqu'à"} ${euros(+c.value)}`);
   }
+  if (form.edition.checked) resume.push(tampon());
   const [bas, haut] = bornes(), regle = bas > 1 || haut < 10, piste = document.querySelector(".piste");
   if (regle && !form.note.value) resume.push(bas === haut ? "Note " + bas : `Notes ${bas} à ${haut}`);
   if (piste) {
@@ -407,19 +408,16 @@ function montrerFiltres() {
   for (const b of $("rapides").querySelectorAll("[data-champ]")) b.setAttribute("aria-pressed", form[b.dataset.champ].value === b.value);
 }
 function dessinerRapides() {
-  $("rapides").replaceChildren(...[["edition", [["Edition 1", "Édition 1"], ["Unlimited", "Unlimited"]]], source.rapide].map(([champ, valeurs]) => {
-    if (!valeurs) return reglette();
-    const g = el("div"); g.setAttribute("role", "group"); g.setAttribute("aria-label", champ === "edition" ? "Édition" : "État");
-    for (const [valeur, nom] of valeurs) {
-      const b = el("button", champ === "edition" ? nom : valeur, champ === "etat" ? "etat-carte " + valeur : ""); b.type = "button"; b.value = valeur; b.dataset.champ = champ; b.title = nom; b.setAttribute("aria-label", nom); if (edition1(valeur)) b.replaceChildren(tampon());
-      b.onclick = () => { regler(champ, form[champ].value === valeur ? "" : valeur); afficher(); }; g.append(b);
-    }
-    return g;
-  }));
+  const [champ, valeurs] = source.rapide;
+  $("rapide").setAttribute("aria-label", champ === "etat" ? "État" : "Note");
+  $("rapide").replaceChildren(...valeurs ? valeurs.map(([valeur, nom]) => {
+    const b = el("button", valeur, "etat-carte " + valeur); b.type = "button"; b.value = valeur; b.dataset.champ = champ; b.title = nom; b.setAttribute("aria-label", nom);
+    b.onclick = () => { regler(champ, form[champ].value === valeur ? "" : valeur); afficher(); };
+    return b;
+  }) : [reglette()]);
 }
 function reglette() {
   const g = el("div", null, "reglette"), piste = el("div", null, "piste"), echelle = el("div", null, "echelle");
-  g.setAttribute("role", "group"); g.setAttribute("aria-label", "Notes");
   for (const [valeur, nom] of [[1, "Note, première borne"], [10, "Note, seconde borne"]]) {
     const c = el("input"); c.type = "range"; c.name = "borne"; c.min = 1; c.max = 10; c.defaultValue = valeur; c.setAttribute("aria-label", nom);
     c.oninput = () => { form.note.value = ""; montrerFiltres(); }; piste.append(c);
