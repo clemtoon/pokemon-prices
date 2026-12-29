@@ -10,6 +10,8 @@ from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from zoneinfo import ZoneInfo
 
+import charte_mail as charte
+
 HEURES = float(os.environ.get("HEURES", 48))
 PRIX_MIN = float(os.environ.get("PRIX_MIN", 15))  # prix actuel pour une enchère
 LOTS = ["lot cartes pokemon wizards", "lot cartes pokemon set de base", "lot cartes pokemon jungle fossile team rocket",
@@ -107,21 +109,12 @@ def collecte(tok):
     return encheres, directs
 
 def carte(x):
-    fin = f'<div style="font-size:13px;color:#b45309;margin:4px 0 8px">⏰ Fin {x["fin"].astimezone(ZoneInfo("Europe/Paris")):%d/%m %H:%M} · {x["offres"] or 0} offres</div>' if x["fin"] else ""
-    return (f'<table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e5e7eb;border-radius:12px;margin:0 0 14px;background:#fff"><tr>'
-            f'<td width="110" style="padding:10px"><a href="{x["url"]}"><img src="{x["img"]}" width="100" alt="" style="display:block;border-radius:6px"></a></td>'
-            f'<td style="padding:10px 10px 10px 0;font-family:Arial,sans-serif;vertical-align:top">'
-            f'<div style="font-size:12px;color:#6b7280">{"📦 Lot" if x["lot"] else "🃏 Unité"}</div>'
-            f'<div style="font-size:15px;font-weight:bold;color:#111827;margin:2px 0 6px">{x["titre"]}</div>'
-            f'<div style="font-size:22px;font-weight:bold;color:#111827">{x["prix"]:.2f} €</div>{fin}'
-            f'<a href="{x["url"]}" style="background:#111827;color:#fff;text-decoration:none;font-size:13px;padding:6px 14px;border-radius:6px">Voir sur eBay</a></td></tr></table>')
+    fin = f'Fin {x["fin"].astimezone(ZoneInfo("Europe/Paris")):%d/%m %H:%M} · {x["offres"] or 0} offres' if x["fin"] else ""
+    return charte.carte(x["url"], x["img"], x["titre"], f'{x["prix"]:.2f} €'.replace(".", ","), haut=charte.pastille("Lot" if x["lot"] else "Unité"), fin=fin)
 
 def page(encheres, directs):
-    bloc = lambda t, l: f'<h2 style="font-family:Arial,sans-serif;font-size:18px;margin:20px 0 10px">{t}</h2>' + "".join(map(carte, l[:40])) if l else ""
-    return ('<div style="background:#f3f4f6;padding:16px"><div style="max-width:620px;margin:auto">'
-            f'<div style="font-family:Arial,sans-serif;background:#111827;color:#fff;border-radius:12px;padding:16px;font-size:20px;font-weight:bold">eBay · Wizards FR<br>'
-            f'<span style="font-size:14px;font-weight:normal;color:#d1d5db">{len(encheres)} enchères finissent sous {HEURES:.0f} h · {len(directs)} achats immédiats ajoutés en 24 h</span></div>'
-            + bloc("⏰ Enchères qui se terminent", encheres) + bloc("🆕 Achats immédiats (24 h)", directs) + "</div></div>")
+    return charte.page("eBay · Wizards FR", f"{len(encheres)} enchères finissent sous {HEURES:.0f} h · {len(directs)} achats immédiats ajoutés en 24 h",
+                       charte.bloc("Enchères qui se terminent", [carte(x) for x in encheres[:40]]) + charte.bloc("Achats immédiats (24 h)", [carte(x) for x in directs[:40]]))
 
 def main():
     encheres, directs = collecte(token())

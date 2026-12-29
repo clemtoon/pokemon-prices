@@ -36,6 +36,8 @@ https://clemtoon.github.io/pokemon-prices/ : pensée pour le téléphone, avec u
 eBay et Suivi demandent de se connecter (une fois par appareil) ; GCC reste public.
 Activation (une fois) : Settings > Pages > Deploy from a branch > `main` / `/docs`.
 
+Apparence de la page, de l'icône et des deux mails (`charte_mail.py`) : charte d'EasyList (`listing-cartes`), sombre de 2 h à 8 h pour la page.
+
 ## API publique
 Documentation interactive : https://clemtoon.github.io/pokemon-prices/api.html (description OpenAPI pour les autres applis : `/openapi.json`).
 Lecture seule, JSON, utilisable depuis un navigateur ou un serveur. La clé est publique (la base refuse toute écriture avec elle).
