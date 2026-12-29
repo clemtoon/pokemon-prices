@@ -2,96 +2,156 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ventes de cartes Pokémon vintage</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16245c">
+<title>Cote Wizards : prix de vente des cartes Pokémon vintage</title>
 <style>
-:root{color-scheme:light dark;--fond:light-dark(#f6f5f1,#17181b);--bloc:light-dark(#fff,#212327);--texte:light-dark(#1d1f23,#ecebe7);--doux:light-dark(#62656d,#a2a5ad);--trait:light-dark(#dddbd3,#363940);--accent:light-dark(#a3271f,#ff8f7d)}
-*{box-sizing:border-box}
-body{margin:0;background:var(--fond);color:var(--texte);font:15px/1.45 system-ui,sans-serif}
-main{max-width:1180px;margin:auto;padding:24px 16px 48px}
-h1{font-size:26px;margin:0 0 4px}
-p{margin:0 0 16px}.doux{color:var(--doux)}a{color:var(--accent)}
-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;background:var(--bloc);border:1px solid var(--trait);border-radius:10px;padding:16px}
-label{display:grid;gap:4px;font-size:13px;color:var(--doux);min-width:0}
-input,select,button{font:inherit;color:var(--texte);background:var(--fond);border:1px solid var(--trait);border-radius:6px;padding:8px;width:100%;min-width:0}
-button{cursor:pointer;width:auto}button:disabled{opacity:.45;cursor:default}
-form button{align-self:end}
-:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-#etat{margin:16px 0 8px;min-height:1.4em}
-.cadre{overflow-x:auto;background:var(--bloc);border:1px solid var(--trait);border-radius:10px}
-table{border-collapse:collapse;width:100%}
-th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--trait);white-space:nowrap}
-tr:last-child td{border-bottom:0}
-td.carte{white-space:normal;min-width:170px;font-weight:600}td.carte span{display:block;font-weight:400;font-size:13px;color:var(--doux)}
-.num{text-align:right;font-variant-numeric:tabular-nums}
-th{font-size:13px;color:var(--doux);font-weight:600}
-th button{background:none;border:0;padding:0;color:inherit;font-weight:inherit}
-img{display:block;width:44px;height:74px;object-fit:contain}
-nav{display:flex;gap:12px;align-items:center;margin:14px 0 32px}
-code,pre{font:13px/1.5 ui-monospace,monospace}pre{background:var(--bloc);border:1px solid var(--trait);border-radius:10px;padding:14px;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+/* bleu du dos et jaune du bord des cartes Wizards */
+:root{color-scheme:light dark;--fond:light-dark(#eef1f8,#0b1024);--bloc:light-dark(#fff,#151c38);--texte:light-dark(#10183a,#eef1fb);--doux:light-dark(#565f80,#a3acca);--trait:light-dark(#d7ddec,#2a3358);--action:light-dark(#2742b0,#9db2ff);--sur-action:light-dark(#fff,#0b1024);--nuit:#16245c;--jaune:#ffcb05;--rond:ui-rounded,"SF Pro Rounded",system-ui,sans-serif}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--fond);color:var(--texte);font:16px/1.4 system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit;min-width:0}button{cursor:pointer}a{color:var(--action)}
+:focus-visible{outline:3px solid var(--action);outline-offset:2px}
+.large{max-width:1080px;margin:auto;padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
+header{position:sticky;top:0;z-index:1;background:var(--nuit);color:#fff;padding-top:env(safe-area-inset-top)}
+header .large{padding-block:12px;display:grid;gap:10px;grid-template-columns:1fr auto;align-items:center}
+header :focus-visible{outline-color:var(--jaune)}
+h1{font:800 20px/1.1 var(--rond);margin:0}
+.sources{display:flex;background:#ffffff1f;border-radius:99px;padding:3px}
+.sources button{border:0;background:none;border-radius:99px;min-height:38px;padding:0 16px;font-weight:700}
+.sources [aria-pressed=true]{background:var(--jaune);color:#16245c}
+#recherche{grid-column:1/-1;width:100%;height:52px;border:0;border-radius:14px;padding:0 16px;font-size:18px;background:#fff;color:#10183a;color-scheme:light}
+#recherche::placeholder{color:#565f80}
+.pilules,.cartes{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding:12px 16px}
+.pilules>*{flex:none;height:44px;border:1px solid var(--trait);border-radius:99px;background:var(--bloc);padding:0 14px;font-size:15px}
+.pilules select{max-width:190px}.pilules input{width:112px}
+.pilules .actif{border-color:var(--action);background:var(--action);color:var(--sur-action)}.pilules input.actif::placeholder{color:inherit}
+.pilules option{background:var(--bloc);color:var(--texte)}
+h2{font:700 17px/1.2 var(--rond);margin:12px 0 0}
+.cartes button{flex:none;width:132px;border:1px solid var(--trait);border-radius:16px;background:var(--bloc);padding:10px;text-align:left;display:grid;gap:2px;align-content:start}
+.cartes img{width:100%;height:112px;margin-bottom:6px}
+.cartes b{overflow-wrap:anywhere;line-height:1.2}
+.doux,small{color:var(--doux);font-size:14px}
+img{object-fit:contain;display:block}
+#fiche{background:var(--nuit);color:#fff;border-radius:22px;padding:18px;margin:4px 0 20px}
+#fiche .doux,#fiche small{color:#c3ccee}#fiche :focus-visible{outline-color:var(--jaune)}
+.haut{display:flex;gap:14px;align-items:flex-start}.haut img{width:64px;height:100px}.haut div{flex:1;min-width:0}
+.haut h2{margin:0;font-size:20px;overflow-wrap:anywhere}
+#fermer{border:0;background:#ffffff1f;border-radius:50%;width:44px;height:44px;font-size:20px;flex:none}
+.mediane{font:800 clamp(44px,14vw,60px)/1 var(--rond);color:var(--jaune);margin:10px 0 4px}
+.editions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.editions button{border:0;border-radius:99px;background:#ffffff1f;min-height:44px;padding:0 14px;font-size:15px;font-weight:600}.editions [aria-pressed=true]{background:#fff;color:#16245c}
+.notes{display:grid;margin-top:14px}
+.notes button{border:0;border-top:1px solid #ffffff26;background:none;padding:10px 0;display:grid;grid-template-columns:1fr auto;gap:2px 12px;text-align:left;min-height:56px}
+.notes button:disabled{cursor:default}.notes b:nth-child(2){text-align:right;font-variant-numeric:tabular-nums}
+.notes small:nth-child(4){text-align:right}
+.notes i{grid-column:1/-1;height:4px;border-radius:0 4px 4px 0;background:var(--jaune);margin-top:4px}
+.titre{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0 10px}.titre h2{margin:0}
+.titre select{height:44px;border:0;background:none;color:var(--action);font-size:15px;font-weight:600}
+#ventes{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));list-style:none;margin:0;padding:0}
+#ventes a{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;background:var(--bloc);border:1px solid var(--trait);border-radius:16px;padding:10px 14px 10px 10px;color:inherit;text-decoration:none;height:100%}
+#ventes img{width:52px;height:76px}#ventes div{min-width:0;display:grid;gap:2px}#ventes b{overflow-wrap:anywhere;line-height:1.2}
+#ventes .prix{text-align:right}#ventes .prix b{font:800 19px/1.2 var(--rond);white-space:nowrap}
+.note{justify-self:start;border:1px solid var(--trait);border-radius:6px;padding:1px 7px;font-size:13px;font-weight:700}
+.plus{width:100%;min-height:50px;border:1px solid var(--trait);border-radius:14px;background:var(--bloc);font-weight:700;margin-top:12px}
+#fiche .plus{background:#ffffff1f;border:0}
+footer{margin-top:36px;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--action);font-weight:600}
+pre{font:13px/1.5 ui-monospace,monospace;background:var(--bloc);border:1px solid var(--trait);border-radius:12px;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
-<main>
-<h1>Ventes de cartes Pokémon vintage</h1>
-<p class="doux">Ventes conclues sur Graded Card Center : Wizards (FR, EN, JP) et Original Era japonais. Mise à jour chaque nuit.</p>
-
-<form id="filtres">
-  <label>Carte<input name="carte" type="search" placeholder="Dracaufeu"></label>
-  <label>Numéro<input name="carte_id" type="search" placeholder="4/102"></label>
-  <label>Série<select name="serie"></select></label>
-  <label>Langue<select name="langue"></select></label>
-  <label>Société<select name="societe_gradation"></select></label>
-  <label>Note<select name="note"></select></label>
-  <label>Édition<select name="edition"></select></label>
-  <label>Prix min (€)<input name="min" type="number" min="0" step="any"></label>
-  <label>Prix max (€)<input name="max" type="number" min="0" step="any"></label>
-  <label>Vendu depuis<input name="depuis" type="date"></label>
-  <button type="reset">Effacer les filtres</button>
+<form id="filtres" role="search">
+<header><div class="large">
+  <h1>Cote Wizards</h1>
+  <div class="sources" role="group" aria-label="Source des ventes"><button type="button" data-source="gcc">GCC</button><button type="button" data-source="ebay">eBay</button></div>
+  <input id="recherche" name="texte" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Carte, série ou numéro" placeholder="Ectoplasma fossile, 4/102…">
+</div></header>
+<div class="large"><div class="pilules">
+  <select name="langue" aria-label="Langue"><option value="">Toutes langues</option><option value="French" selected>Français</option><option value="English">Anglais</option><option value="Japanese">Japonais</option></select>
+  <select name="mois" aria-label="Période"><option value="3">3 mois</option><option value="12" selected>1 an</option><option value="">Depuis le début</option></select>
+  <select name="edition" aria-label="Édition"></select>
+  <select name="etat" aria-label="État"></select>
+  <select name="societe_gradation" aria-label="Société de gradation"></select>
+  <select name="note" aria-label="Note"></select>
+  <select name="serie" aria-label="Série"></select>
+  <input name="min" type="number" inputmode="decimal" min="0" step="any" placeholder="Min €" aria-label="Prix minimum en euros">
+  <input name="max" type="number" inputmode="decimal" min="0" step="any" placeholder="Max €" aria-label="Prix maximum en euros">
+  <button type="button" id="effacer">Effacer</button>
+</div></div>
 </form>
 
-<p id="etat" role="status"></p>
-<div class="cadre"><table>
-  <thead><tr>
-    <th></th>
-    <th data-tri="carte"><button type="button">Carte</button></th>
-    <th>Langue</th><th>Édition</th><th>Gradation</th>
-    <th data-tri="montant" class="num"><button type="button">Prix</button></th>
-    <th data-tri="date_vente"><button type="button">Vendu le</button></th>
-    <th>Annonce</th>
-  </tr></thead>
-  <tbody id="lignes"></tbody>
-</table></div>
-<nav aria-label="Pages"><button type="button" id="prec">Précédent</button><span id="page"></span><button type="button" id="suiv">Suivant</button></nav>
-
-<h2>API</h2>
-<p><a href="api.html">Documentation interactive de l'API</a></p>
-<p>Lecture libre, au format JSON. La clé ci-dessous est publique. Cette requête correspond aux filtres affichés :</p>
+<main class="large">
+<section id="choix" hidden><h2>Quelle carte ?</h2><div class="cartes" id="cartes"></div></section>
+<section id="fiche" hidden aria-label="Prix de la carte"></section>
+<div class="titre"><h2 id="etat" role="status"></h2>
+  <select id="tri" aria-label="Trier les ventes"><option value="date.desc">Plus récentes</option><option value="montant.desc">Plus chères</option><option value="montant.asc">Moins chères</option></select></div>
+<ul id="ventes"></ul>
+<button type="button" class="plus" id="suite" hidden>Voir plus</button>
+<footer><p class="doux" id="intro"></p>
+<details><summary>API</summary>
+<p>Lecture libre, au format JSON, avec la clé publique ci-dessous. Cette requête correspond aux filtres affichés, 1 000 lignes maximum par appel :</p>
 <pre id="exemple"></pre>
-<p class="doux">1 000 lignes maximum par appel : ajoutez <code>&amp;offset=1000</code> pour la suite.
-Autres exemples et liste des colonnes dans le <a href="https://github.com/clemtoon/pokemon-prices#api-publique">README</a>.</p>
+<p><a href="api.html">Documentation interactive</a> · <a href="https://github.com/clemtoon/pokemon-prices#api-publique">README</a></p></details></footer>
 </main>
 
 <script>
 const API = "https://kgxxqzmpqseaukqybikt.supabase.co/rest/v1/";
 const CLE = "sb_publishable_MCrPiyRtaoLVGOaCpLfQWQ_2EeBnpuU"; // clé publique : la base n'autorise que la lecture
-const PAR_PAGE = 50, LISTES = ["serie", "langue", "societe_gradation", "note", "edition"];
-const LANGUES = {French: "Français", English: "Anglais", Japanese: "Japonais"};
+const SOURCES = {
+  gcc: {table: "gcc_ventes", date: "date_vente", listes: ["edition", "societe_gradation", "note", "serie"], langue: true,
+    intro: "Ventes conclues sur Graded Card Center : cartes gradées Wizards (FR, EN, JP) et Original Era japonais. Mise à jour chaque nuit."},
+  ebay: {table: "ebay_ventes", date: "fin_enchere", listes: ["edition", "etat", "societe_gradation", "note", "serie"], fixe: {statut: "eq.vendue"},
+    intro: "Enchères eBay.fr terminées avec au moins une offre : Wizards FR, gradées ou non, prix hors port. L'état est lu dans le titre de l'annonce. Mise à jour chaque nuit."},
+};
+const LISTES = {edition: "Toutes éditions", etat: "Tous états", societe_gradation: "Gradation", note: "Note", serie: "Série"};
+const ETATS = {MT: "Mint", NM: "Near mint", EX: "Excellent", TBE: "Très bon état", GD: "Bon", LP: "Light played", PL: "Played", PO: "Mauvais"};
+const MAX = 1000, PAS = 30; // MAX : limite de lignes par appel de l'API
 const $ = id => document.getElementById(id), form = $("filtres");
-const euros = new Intl.NumberFormat("fr-FR", {style: "currency", currency: "EUR"}), nombre = new Intl.NumberFormat("fr-FR");
-let page = 0, tri = "date_vente", sens = "desc", appel = 0, attente;
+const euros = v => v.toLocaleString("fr-FR", {style: "currency", currency: "EUR", maximumFractionDigits: v < 100 ? 2 : 0}), nombre = n => n.toLocaleString("fr-FR");
+const jour = d => new Date(d).toLocaleDateString("fr-FR", {day: "numeric", month: "short", year: "numeric"});
+let source = SOURCES.gcc, carte = null, ventes = [], total = 0, visibles = PAS, appel = 0, attente;
+
+function el(balise, texte, classe) {
+  const e = document.createElement(balise);
+  if (texte != null) e.textContent = texte;
+  if (classe) e.className = classe;
+  return e;
+}
+function image(url) {
+  const i = new Image();
+  i.loading = "lazy"; i.alt = ""; i.onerror = () => i.style.visibility = "hidden";
+  if (url) i.src = url; else i.onerror();
+  return i;
+}
+function mediane(l) {
+  const p = l.map(v => v.montant).sort((a, b) => a - b), m = p.length >> 1;
+  return p.length % 2 ? p[m] : (p[m - 1] + p[m]) / 2;
+}
+function grouper(l, cle) {
+  const g = new Map();
+  for (const v of l) { const c = cle(v); g.has(c) ? g.get(c).push(v) : g.set(c, [v]); }
+  return [...g.values()];
+}
+const notation = v => [v.societe_gradation, v.note].filter(Boolean).join(" ") || ETATS[v.etat] || "État inconnu";
+const refCarte = v => v.serie + "|" + v.carte_id;
 
 function requete() {
-  const f = Object.fromEntries(new FormData(form)), q = new URLSearchParams();
-  // "e" devient "_" (n'importe quel caractère) : "salameche" trouve "Salamèche"
-  const contient = t => "*" + t.trim().replace(/[*%_\\]/g, "").replace(/[eéèêë]/gi, "_") + "*";
-  if (f.carte.trim()) q.append("carte", "ilike." + contient(f.carte));
-  if (f.carte_id.trim()) q.append("carte_id", "ilike." + f.carte_id.trim().replace(/[*%_\\#]/g, "") + "*");
-  for (const c of LISTES) if (f[c]) q.append(c, "eq." + f[c]);
+  const f = Object.fromEntries(new FormData(form)), q = new URLSearchParams(source.fixe);
+  if (carte) { q.append("serie", "eq." + carte.serie); q.append("carte_id", "eq." + carte.carte_id); }
+  else for (const mot of f.texte.trim().split(/\s+/)) {
+    const m = mot.replace(/[^\p{L}\p{N}/'’-]/gu, "");
+    if (!m) continue;
+    if (/^\w*\d+\//.test(m)) q.append("carte_id", "ilike." + m + "*");
+    // "e" devient "_" (n'importe quel caractère) : "salameche" trouve "Salamèche"
+    else { const t = `"*${m.replace(/[eéèêë]/gi, "_")}*"`; q.append("or", `(carte.ilike.${t},serie.ilike.${t})`); }
+  }
+  if (source.langue && f.langue) q.append("langue", "eq." + f.langue);
+  for (const c of source.listes) if (f[c]) q.append(c, "eq." + f[c]);
   if (f.min) q.append("montant", "gte." + f.min);
   if (f.max) q.append("montant", "lte." + f.max);
-  if (f.depuis) q.append("date_vente", "gte." + f.depuis);
-  q.append("order", `${tri}.${sens},id`);
+  if (f.mois) { const d = new Date(); d.setMonth(d.getMonth() - f.mois); q.append(source.date, "gte." + d.toISOString().slice(0, 10)); }
+  const [col, sens] = $("tri").value.split(".");
+  q.append("order", `${col === "date" ? source.date : col}.${sens},id`);
   return q;
 }
 async function lire(chemin, entetes) {
@@ -99,70 +159,130 @@ async function lire(chemin, entetes) {
   if (!r.ok) throw new Error("erreur " + r.status);
   return r;
 }
-function cellule(tr, contenu, classe) {
-  const td = tr.insertCell();
-  td.append(contenu ?? "");
-  if (classe) td.className = classe;
-  return td;
+
+function vente(v) {
+  const li = el("li"), a = el("a"), infos = el("div"), prix = el("div", null, "prix");
+  a.href = v.url; a.target = "_blank"; a.rel = "noopener";
+  infos.append(el("b", v.carte), el("small", [v.serie, v.carte_id, v.edition].filter(Boolean).join(" · ")), el("span", notation(v), "note"));
+  prix.append(el("b", euros(v.montant)), el("small", jour(v[source.date])));
+  a.append(image(v.image_url), infos, prix); li.append(a);
+  return li;
 }
-function ligne(v) {
-  const tr = document.createElement("tr"), img = new Image(), a = document.createElement("a"), detail = document.createElement("span");
-  img.loading = "lazy"; img.alt = ""; if (v.image_url) img.src = v.image_url;
-  cellule(tr, img);
-  detail.textContent = [v.serie, v.carte_id, v.rarete].filter(Boolean).join(" · ");
-  cellule(tr, v.carte, "carte").append(detail);
-  cellule(tr, LANGUES[v.langue] ?? v.langue);
-  cellule(tr, v.edition);
-  cellule(tr, [v.societe_gradation, v.note].filter(Boolean).join(" "));
-  cellule(tr, euros.format(v.montant), "num");
-  cellule(tr, new Date(v.date_vente).toLocaleDateString("fr-FR"));
-  a.href = v.url; a.textContent = "Voir"; a.target = "_blank"; a.rel = "noopener";
-  a.setAttribute("aria-label", "Voir l'annonce " + v.carte);
-  cellule(tr, a);
-  return tr;
+function dessinerChoix() {
+  const cartes = grouper(ventes.filter(v => v.carte_id), refCarte).sort((a, b) => b.length - a.length);
+  $("choix").hidden = !!carte || !form.texte.value.trim() || cartes.length < 2;
+  $("cartes").replaceChildren(...$("choix").hidden ? [] : cartes.slice(0, 20).map(l => {
+    const b = el("button");
+    b.type = "button";
+    b.append(image(l.find(v => v.image_url)?.image_url), el("b", l[0].carte), el("small", `${l[0].serie} ${l[0].carte_id}`), el("small", `${nombre(l.length)} vente${l.length > 1 ? "s" : ""}`));
+    b.onclick = () => ouvrir({serie: l[0].serie, carte_id: l[0].carte_id});
+    return b;
+  }));
+  return cartes;
+}
+function dessinerFiche(cartes) {
+  // prix affichés pour une seule carte à la fois, et jamais sur un extrait trié par prix
+  const complet = ventes.length === total;
+  $("fiche").hidden = !ventes.length || !(carte || form.texte.value.trim()) || cartes.length !== 1 || !(complet || $("tri").value === "date.desc");
+  if ($("fiche").hidden) return;
+  const v = ventes[0], haut = el("div", null, "haut"), infos = el("div"), prix = ventes.map(x => x.montant), notes = el("div", null, "notes");
+  infos.append(el("h2", v.carte), el("small", `${v.serie} ${v.carte_id}`));
+  haut.append(image(ventes.find(x => x.image_url)?.image_url), infos);
+  if (carte) {
+    const x = el("button", "✕"); x.type = "button"; x.id = "fermer"; x.setAttribute("aria-label", "Revenir à toutes les cartes");
+    x.onclick = () => ouvrir(null); haut.append(x);
+  }
+  infos.append(el("p", euros(mediane(ventes)), "mediane"),
+    el("small", `prix médian${complet ? "" : ` des ${nombre(ventes.length)} dernières ventes`} · de ${euros(Math.min(...prix))} à ${euros(Math.max(...prix))}`));
+  const groupes = grouper(ventes, notation).sort((a, b) => b.length - a.length), haute = Math.max(...groupes.map(mediane));
+  const lignes = n => notes.replaceChildren(...groupes.slice(0, n).sort((a, b) => mediane(b) - mediane(a)).map(l => {
+    const b = el("button"), m = mediane(l), p = l.map(x => x.montant), barre = el("i"), {societe_gradation: s, note, etat} = l[0];
+    b.type = "button"; b.disabled = !s && !etat;
+    barre.style.width = Math.max(1, m / haute * 100) + "%";
+    b.append(el("b", notation(l[0])), el("b", euros(m)), el("small", `${nombre(l.length)} vente${l.length > 1 ? "s" : ""}`),
+      el("small", l.length > 1 ? `${euros(Math.min(...p))} à ${euros(Math.max(...p))}` : ""), barre);
+    b.onclick = () => { form.societe_gradation.value = s ?? ""; form.note.value = note ?? ""; form.etat.value = etat ?? ""; relancer(); };
+    return b;
+  }));
+  lignes(6);
+  // édition 1 et unlimited n'ont pas le même prix : le choix est proposé dans la fiche
+  const editions = el("div", null, "editions"), presentes = grouper(ventes.filter(x => x.edition), x => x.edition), choisie = form.edition.value;
+  if (choisie || presentes.length > 1) for (const [valeur, nom] of [["", "Toutes"], ...presentes.map(l => [l[0].edition, choisie ? l[0].edition : `${l[0].edition} (${nombre(l.length)})`])]) {
+    const b = el("button", nom); b.type = "button"; b.setAttribute("aria-pressed", valeur === choisie);
+    b.onclick = () => { form.edition.value = valeur; relancer(); }; editions.append(b);
+  }
+  $("fiche").replaceChildren(haut, editions, notes);
+  if (groupes.length > 6) {
+    const plus = el("button", `Voir les ${groupes.length} notes et états`, "plus"); plus.type = "button";
+    plus.onclick = () => { lignes(); plus.remove(); }; $("fiche").append(plus);
+  }
+}
+function dessinerVentes() {
+  $("ventes").replaceChildren(...ventes.slice(0, visibles).map(vente));
+  $("suite").hidden = visibles >= total;
 }
 async function afficher() {
   const n = ++appel, q = requete();
-  $("exemple").textContent = `curl "${API}gcc_ventes?${q}" \\\n  -H "apikey: ${CLE}"`;
-  document.querySelectorAll("th[data-tri]").forEach(th => th.dataset.tri === tri
-    ? th.setAttribute("aria-sort", sens === "asc" ? "ascending" : "descending") : th.removeAttribute("aria-sort"));
-  document.querySelectorAll("th[data-tri] button").forEach(b => b.textContent = b.textContent.replace(/ [↑↓]$/, "")
-    + (b.parentNode.dataset.tri === tri ? (sens === "asc" ? " ↑" : " ↓") : ""));
-  $("etat").textContent = "Chargement…";
+  $("exemple").textContent = `curl "${API}${source.table}?${q}" \\\n  -H "apikey: ${CLE}"`;
+  for (const c of form.querySelectorAll(".pilules select,.pilules input")) c.classList.toggle("actif", !!c.value);
+  $("etat").textContent = "Recherche…";
   try {
-    const r = await lire(`gcc_ventes?${q}&limit=${PAR_PAGE}&offset=${page * PAR_PAGE}`, {Prefer: "count=exact"});
-    const ventes = await r.json(), total = +r.headers.get("content-range").split("/")[1];
+    const r = await lire(`${source.table}?${q}&limit=${MAX}`, {Prefer: "count=exact"}), l = await r.json();
     if (n !== appel) return; // une recherche plus récente est partie
-    $("lignes").replaceChildren(...ventes.map(ligne));
-    $("etat").textContent = total ? `${nombre.format(total)} vente${total > 1 ? "s" : ""}` : "Aucune vente ne correspond à ces filtres.";
-    $("page").textContent = `Page ${page + 1} sur ${nombre.format(Math.max(1, Math.ceil(total / PAR_PAGE)))}`;
-    $("prec").disabled = !page; $("suiv").disabled = (page + 1) * PAR_PAGE >= total;
+    ventes = l; total = +r.headers.get("content-range").split("/")[1]; visibles = PAS;
+    $("etat").textContent = total ? `${nombre(total)} vente${total > 1 ? "s" : ""}` : "Aucune vente. Essayez une période plus longue ou moins de filtres.";
   } catch (e) {
     if (n !== appel) return;
-    $("lignes").replaceChildren();
+    ventes = []; total = 0;
     $("etat").textContent = `Impossible de charger les ventes (${e.message}). Rechargez la page.`;
   }
+  dessinerFiche(dessinerChoix()); dessinerVentes();
 }
+$("suite").onclick = async () => {
+  const n = appel;
+  if (visibles >= ventes.length) {
+    $("suite").disabled = true;
+    try {
+      const l = await (await lire(`${source.table}?${requete()}&limit=${MAX}&offset=${ventes.length}`)).json();
+      if (n === appel) ventes.push(...l);
+    } catch { return; } finally { $("suite").disabled = false; }
+    if (n !== appel) return;
+  }
+  visibles += PAS; dessinerVentes();
+};
 async function remplirListes() {
-  for (const c of LISTES) form[c].add(new Option("Toutes", ""));
+  const s = source, choisis = Object.fromEntries(new FormData(form));
+  form.langue.hidden = !s.langue;
+  for (const c in LISTES) {
+    form[c].replaceChildren(new Option(LISTES[c], ""));
+    form[c].hidden = !s.listes.includes(c);
+    if (choisis[c] && !form[c].hidden) form[c].add(new Option(choisis[c], choisis[c], true, true)); // garde le filtre en changeant de source
+  }
   try {
-    const valeurs = await (await lire("gcc_ventes_filtres?order=valeur")).json();
+    const valeurs = await (await lire(s.table + "_filtres?order=valeur")).json();
+    if (s !== source) return;
     valeurs.sort((a, b) => a.champ === "note" ? (parseFloat(b.valeur) || 0) - (parseFloat(a.valeur) || 0) : 0);
-    for (const v of valeurs) form[v.champ].add(new Option(`${LANGUES[v.valeur] ?? v.valeur} (${nombre.format(v.ventes)})`, v.valeur));
+    for (const v of valeurs) if (s.listes.includes(v.champ) && ![...form[v.champ].options].some(o => o.value === v.valeur))
+      form[v.champ].add(new Option(ETATS[v.valeur] ?? v.valeur, v.valeur));
   } catch { /* afficher() signale déjà la panne */ }
 }
-const relancer = () => { page = 0; clearTimeout(attente); attente = setTimeout(afficher, 300); };
+const relancer = () => { clearTimeout(attente); attente = setTimeout(afficher, 250); };
+function ouvrir(c) { carte = c; history.pushState(c, ""); afficher(); scrollTo(0, 0); }
+addEventListener("popstate", e => { carte = e.state; afficher(); }); // le bouton retour du téléphone referme la fiche
+function choisir(nom) {
+  source = SOURCES[nom];
+  $("intro").textContent = source.intro;
+  document.querySelectorAll("[data-source]").forEach(b => b.setAttribute("aria-pressed", b.dataset.source === nom));
+  document.querySelector(".pilules").scrollLeft = 0;
+  remplirListes(); afficher();
+}
+document.querySelectorAll("[data-source]").forEach(b => b.onclick = () => choisir(b.dataset.source));
+form.texte.addEventListener("input", () => { carte = null; });
 form.addEventListener("input", relancer);
-form.addEventListener("reset", relancer);
-form.addEventListener("submit", e => { e.preventDefault(); relancer(); });
-$("prec").onclick = () => { page--; afficher(); };
-$("suiv").onclick = () => { page++; afficher(); };
-document.querySelectorAll("th[data-tri] button").forEach(b => b.onclick = () => {
-  const c = b.parentNode.dataset.tri;
-  if (c === tri) sens = sens === "asc" ? "desc" : "asc"; else { tri = c; sens = c === "carte" ? "asc" : "desc"; }
-  page = 0; afficher();
-});
-remplirListes(); afficher();
+form.addEventListener("submit", e => { e.preventDefault(); document.activeElement.blur(); });
+$("effacer").onclick = () => { const t = form.texte.value; form.reset(); form.texte.value = t; relancer(); };
+$("tri").onchange = afficher;
+choisir("gcc");
 </script>
 </body>
 </html>

@@ -30,7 +30,8 @@ Prix d'une carte par état ou note : `select * from ebay_prix where carte ilike 
 Test : `python3 test_ebay_ventes.py`.
 
 ## Page de consultation (`docs/index.html`)
-https://clemtoon.github.io/pokemon-prices/ : filtres par carte, numéro, série, langue, société, note, édition, prix et date.
+https://clemtoon.github.io/pokemon-prices/ : pensée pour le téléphone. Bouton GCC / eBay, recherche (« ectoplasma fossile », « 4/102 »), prix médian d'une carte et détail par note ou état, filtres langue, période, édition, état, société, note, série et prix.
+La source eBay demande d'exécuter `ebay_public.sql` une fois : les ventes eBay deviennent alors lisibles par tous.
 Activation (une fois) : Settings > Pages > Deploy from a branch > `main` / `/docs`.
 
 ## API publique
