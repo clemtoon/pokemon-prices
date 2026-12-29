@@ -65,12 +65,21 @@ nav [aria-pressed=true] span{opacity:1;box-shadow:0 0 0 2px var(--fond),0 0 0 4.
 .tampon{display:inline-block;width:27px;height:20px;fill:currentColor;stroke:none;vertical-align:-5px;color:var(--encre)}
 #rapides .tampon{width:43px;height:32px;color:inherit;vertical-align:middle}
 /* Édition et état (ou note) : en un geste */
-#rapides{display:grid;gap:10px;padding-block:4px 6px}#rapides>div{display:flex;gap:5px}
+#rapides{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding-block:4px 6px}#rapides>div{display:flex;gap:5px}
 #rapides button{flex:1 1 0;min-height:44px;border-radius:9px;font-size:14px;font-weight:700;background:var(--voile)}
 #rapides>:first-child{background:var(--voile);border-radius:99px;padding:3px;gap:0}#rapides>:first-child button{background:none;border-radius:99px;font-size:15px;font-weight:650;color:var(--doux-ciel)}
 #rapides button[aria-pressed=true]{background:var(--accent);color:var(--sur)}
 #rapides .etat-carte{color:#fff!important;font-weight:800;background:var(--etat)!important}
 #rapides>:has(.etat-carte[aria-pressed=true]) [aria-pressed=false]{opacity:.4}#rapides .etat-carte[aria-pressed=true]{box-shadow:0 0 0 2px var(--fond),0 0 0 4px var(--encre)}
+/* Réglette des notes : deux curseurs superposés, seules les poignées (28 px) prennent le doigt ; --bas et --haut : bornes, de 0 à 9 */
+#rapides .reglette{position:relative;display:block;background:var(--voile);border-radius:22px;padding:4px 10px}
+.reglette .piste{position:relative;height:38px}.reglette .piste::before,.reglette .piste::after{content:"";position:absolute;top:16px;height:6px;border-radius:99px;left:14px;right:14px;background:color-mix(in srgb,var(--encre) 16%,transparent)}
+.reglette .piste::after{right:auto;left:calc(14px + (100% - 28px)*var(--bas)/9);width:calc((100% - 28px)*(var(--haut) - var(--bas))/9);background:var(--accent)}
+.reglette input{position:absolute;z-index:1;inset:0;width:100%;height:38px;margin:0;background:none;-webkit-appearance:none;appearance:none;pointer-events:none;box-shadow:none!important}
+.reglette input::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:28px;height:28px;border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 1px 5px #0005;cursor:grab}
+.reglette input::-moz-range-thumb{pointer-events:auto;box-sizing:border-box;width:28px;height:28px;border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 1px 5px #0005;cursor:grab}
+.reglette input:focus-visible::-webkit-slider-thumb{outline:3px solid var(--lien);outline-offset:2px}.reglette input:focus-visible::-moz-range-thumb{outline:3px solid var(--lien);outline-offset:2px}
+.reglette .echelle{display:flex;justify-content:space-between}#rapides .echelle button{flex:0 1 28px;min-height:32px;background:none;color:var(--doux-ciel)}#rapides .echelle button[aria-pressed=true]{background:none;color:var(--encre);font-weight:800}#rapides .echelle button[aria-pressed=false]{opacity:.6}
 /* états aux couleurs proches de celles de Cardmarket */
 .etat-carte{--etat:var(--doux);justify-self:start;border-radius:6px;padding:1px 7px;font-size:13px;font-weight:800;color:#fff;background:var(--etat)}
 .MT{--etat:#0d7490}.NM{--etat:#1c7a42}.EX{--etat:#5a7318}.TBE{--etat:#786a00}.GD{--etat:#946100}.LP{--etat:#b34f00}.PL{--etat:#c2375c}.PO{--etat:#9c1629}
@@ -196,7 +205,7 @@ const CLE = "sb_publishable_MCrPiyRtaoLVGOaCpLfQWQ_2EeBnpuU"; // clé publique :
 const ETATS = {MT: "Mint", NM: "Near mint", EX: "Excellent", TBE: "Très bon état", GD: "Bon", LP: "Light played", PL: "Played", PO: "Mauvais"}, TYPES = {ENCHERE: "Enchères", DIRECT: "Achat immédiat"}, libelle = v => ETATS[v] ?? TYPES[v] ?? v.replace(/^Edition/, "Édition");
 // rapide : filtre proposé en un geste sous la recherche, à côté de l'édition
 const SOURCES = {
-  gcc: {table: "gcc_ventes", date: "date_vente", listes: ["edition", "societe_gradation", "note", "serie"], langue: true, rapide: ["note", ["10", "9.5", "9", "8.5", "8", "7", "6", "5"].map(n => [n, "Note " + n])],
+  gcc: {table: "gcc_ventes", date: "date_vente", listes: ["edition", "societe_gradation", "note", "serie"], langue: true, rapide: ["note"],
     intro: "Ventes conclues sur Graded Card Center : cartes gradées Wizards (FR, EN, JP) et Original Era japonais. Mise à jour chaque nuit."},
   ebay: {table: "ebay_ventes", date: "date_fin", listes: ["edition", "etat", "type_vente", "societe_gradation", "note", "serie"], fixe: {statut: "eq.vendue"}, rapide: ["etat", Object.entries(ETATS)],
     intro: "Ventes réussies sur eBay.fr, enchères et achats immédiats : Wizards FR, gradées ou non, prix hors port. L'état vient du titre ou de la description, sinon de la fiche du vendeur. « Prix max » : le vendeur acceptait les offres, le prix payé peut être plus bas. Mise à jour deux fois par jour."},
@@ -259,6 +268,15 @@ function lienCardmarket(v) {
   return `https://www.cardmarket.com/fr/Pokemon/Products/${chemin ? "Singles/" + chemin : "Search"}?${q}`;
 }
 
+// Notes choisies sur la réglette de GCC ; les deux poignées peuvent se croiser
+const bornes = () => form.borne ? [...form.borne].map(c => +c.value).sort((a, b) => a - b) : [1, 10];
+function fixerNotes(bas, haut) { if (form.borne) [form.borne[0].value, form.borne[1].value] = [bas, haut]; }
+function notesEntieres(v) {
+  const n = parseFloat(v.note), [bas, haut] = bornes();
+  if (!form.borne || Number.isInteger(n) || isNaN(n)) return [v];
+  return [Math.floor(n), Math.ceil(n)].filter(x => x >= bas && x <= haut).map(x => ({...v, note: String(x)}));
+}
+
 function requete() {
   const f = Object.fromEntries(new FormData(form)), q = new URLSearchParams(source.fixe);
   if (carte) { q.append("serie", "eq." + carte.serie); q.append("carte_id", "eq." + carte.carte_id); }
@@ -270,6 +288,12 @@ function requete() {
     else { const t = `"*${m.replace(/[eéèêë]/gi, "_")}*"`; q.append("or", `(carte.ilike.${t},serie.ilike.${t})`); }
   }
   if (source.langue && f.langue) q.append("langue", "eq." + f.langue);
+  // une demi-note compte dans les deux notes voisines : de 6 à 9, on prend de 5.5 à 9.5
+  const [bas, haut] = bornes();
+  if (!f.note && (bas > 1 || haut < 10)) {
+    const notes = []; for (let n = bas - .5; n <= haut + .5; n += .5) notes.push(n);
+    q.append("note", `in.(${notes}${haut === 10 ? ',"10+"' : ""})`);
+  }
   for (const c of source.listes) if (f[c])
     q.append(c, c === "edition" && f[c] === "Edition 1" ? 'in.("Edition 1","1st Edition")' : "eq." + f[c]); // GCC nomme autrement les cartes anglaises
   if (f.min) q.append("montant", "gte." + f.min);
@@ -335,14 +359,16 @@ function dessinerFiche(cartes) {
   if (vide) { infos.append(cm); $("fiche").replaceChildren(haut); return; }
   infos.append(el("b", euros(mediane(ventes)), "etiquette mediane"),
     el("small", `prix médian${complet ? "" : ` des ${nombre(ventes.length)} dernières ventes`} · de ${euros(Math.min(...prix))} à ${euros(Math.max(...prix))}`), cm);
-  const groupes = grouper(ventes, notation).sort((a, b) => b.length - a.length), haute = Math.max(...groupes.map(mediane));
+  const groupes = grouper(ventes.flatMap(notesEntieres), notation).sort((a, b) => b.length - a.length), haute = Math.max(...groupes.map(mediane));
   const lignes = n => notes.replaceChildren(...groupes.slice(0, n).sort((a, b) => mediane(b) - mediane(a)).map(l => {
     const b = el("button"), m = mediane(l), p = l.map(x => x.montant), barre = el("i"), {societe_gradation: s, note, etat} = l[0];
     b.type = "button"; b.disabled = !s && !etat;
     barre.style.width = Math.max(1, m / haute * 100) + "%";
     b.append(pastille(l[0]), el("b", euros(m)), el("small", `${nombre(l.length)} vente${l.length > 1 ? "s" : ""}`),
       el("small", l.length > 1 ? `${euros(Math.min(...p))} à ${euros(Math.max(...p))}` : ""), barre);
-    b.onclick = () => { form.societe_gradation.value = s ?? ""; form.note.value = note ?? ""; form.etat.value = etat ?? ""; relancer(); };
+    b.onclick = () => { form.societe_gradation.value = s ?? ""; form.etat.value = etat ?? "";
+      const n = parseFloat(note), reglee = form.borne && n;
+      form.note.value = reglee ? "" : note ?? ""; reglee ? fixerNotes(n, n) : fixerNotes(1, 10); afficher(); };
     return b;
   }));
   if (groupes.length > 1) lignes(6);
@@ -365,19 +391,40 @@ function montrerFiltres() {
     if (c.closest("label").hidden || !c.value && c.name !== "mois") continue;
     resume.push(edition1(c.value) ? tampon() : c.options ? (c.name === "note" ? "Note " : "") + c.selectedOptions[0].text : `${c.name === "min" ? "dès" : "jusqu'à"} ${euros(+c.value)}`);
   }
+  const [bas, haut] = bornes(), regle = bas > 1 || haut < 10, piste = document.querySelector(".piste");
+  if (regle && !form.note.value) resume.push(bas === haut ? "Note " + bas : `Notes ${bas} à ${haut}`);
+  if (piste) {
+    piste.style.setProperty("--bas", bas - 1); piste.style.setProperty("--haut", haut - 1);
+    for (const b of document.querySelectorAll(".echelle button")) b.setAttribute("aria-pressed", b.value >= bas && b.value <= haut);
+  }
   $("resume").replaceChildren(...suite(resume));
   $("regler").replaceChildren("Filtres", ...actifs.length ? [el("span", actifs.length)] : []);
-  for (const b of $("rapides").querySelectorAll("button")) b.setAttribute("aria-pressed", form[b.dataset.champ].value === b.value);
+  for (const b of $("rapides").querySelectorAll("[data-champ]")) b.setAttribute("aria-pressed", form[b.dataset.champ].value === b.value);
 }
 function dessinerRapides() {
   $("rapides").replaceChildren(...[["edition", [["Edition 1", "Édition 1"], ["Unlimited", "Unlimited"]]], source.rapide].map(([champ, valeurs]) => {
-    const g = el("div"); g.setAttribute("role", "group"); g.setAttribute("aria-label", champ === "edition" ? "Édition" : champ === "etat" ? "État" : "Note");
+    if (!valeurs) return reglette();
+    const g = el("div"); g.setAttribute("role", "group"); g.setAttribute("aria-label", champ === "edition" ? "Édition" : "État");
     for (const [valeur, nom] of valeurs) {
       const b = el("button", champ === "edition" ? nom : valeur, champ === "etat" ? "etat-carte " + valeur : ""); b.type = "button"; b.value = valeur; b.dataset.champ = champ; b.title = nom; b.setAttribute("aria-label", nom); if (edition1(valeur)) b.replaceChildren(tampon());
       b.onclick = () => { regler(champ, form[champ].value === valeur ? "" : valeur); afficher(); }; g.append(b);
     }
     return g;
   }));
+}
+function reglette() {
+  const g = el("div", null, "reglette"), piste = el("div", null, "piste"), echelle = el("div", null, "echelle");
+  g.setAttribute("role", "group"); g.setAttribute("aria-label", "Notes");
+  for (const [valeur, nom] of [[1, "Note, première borne"], [10, "Note, seconde borne"]]) {
+    const c = el("input"); c.type = "range"; c.name = "borne"; c.min = 1; c.max = 10; c.defaultValue = valeur; c.setAttribute("aria-label", nom);
+    c.oninput = () => { form.note.value = ""; montrerFiltres(); }; piste.append(c);
+  }
+  for (let n = 1; n <= 10; n++) { // toucher un chiffre choisit cette seule note
+    const b = el("button", n); b.type = "button"; b.value = n; b.setAttribute("aria-label", "Note " + n);
+    b.onclick = () => { form.note.value = ""; fixerNotes(n, n); afficher(); }; echelle.append(b);
+  }
+  g.append(piste, echelle);
+  return g;
 }
 function regler(champ, valeur) { // ajoute l'option si la liste n'est pas encore chargée
   if (![...form[champ].options].some(o => o.value === valeur)) form[champ].add(new Option(libelle(valeur), valeur));
@@ -416,18 +463,19 @@ $("suite").onclick = async () => {
   visibles += PAS; dessinerVentes();
 };
 async function remplirListes() {
-  const s = source, choisis = Object.fromEntries(new FormData(form));
+  const s = source, chiffree = (champ, valeur) => champ === "note" && s.rapide[0] === "note" && !isNaN(parseFloat(valeur)), // déjà sur la réglette
+     choisis = Object.fromEntries(new FormData(form));
   form.langue.closest("label").hidden = !s.langue;
   for (const c of LISTES) {
     const absent = form[c].closest("label").hidden = !s.listes.includes(c);
     form[c].replaceChildren(new Option("Tout", ""));
-    if (choisis[c] && !absent) regler(c, choisis[c]); // garde le filtre en changeant de source
+    if (choisis[c] && !absent && !chiffree(c, choisis[c])) regler(c, choisis[c]); // garde le filtre en changeant de source
   }
   try {
     const valeurs = await (await lire(s.table + "_filtres?order=valeur")).json();
     if (s !== source) return;
     valeurs.sort((a, b) => a.champ === "note" ? (parseFloat(b.valeur) || 0) - (parseFloat(a.valeur) || 0) : 0);
-    for (const v of valeurs) if (s.listes.includes(v.champ) && ![...form[v.champ].options].some(o => o.value === v.valeur))
+    for (const v of valeurs) if (s.listes.includes(v.champ) && !chiffree(v.champ, v.valeur) && ![...form[v.champ].options].some(o => o.value === v.valeur))
       form[v.champ].add(new Option(libelle(v.valeur), v.valeur));
   } catch { /* afficher() signale déjà la panne */ }
 }
@@ -552,6 +600,7 @@ function choisir(nom) {
 }
 document.querySelectorAll("[data-source]").forEach(b => b.onclick = () => choisir(b.dataset.source));
 form.texte.addEventListener("input", () => { carte = null; });
+form.note.addEventListener("input", () => fixerNotes(1, 10));
 form.addEventListener("input", relancer);
 form.addEventListener("submit", e => { e.preventDefault(); document.activeElement.blur(); });
 $("regler").onclick = () => $("reglages").showModal();
