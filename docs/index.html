@@ -58,10 +58,12 @@ header .rond{justify-self:end;background:var(--voile)}header .rond[aria-pressed=
 #recherche::placeholder{color:var(--doux-ciel);opacity:1}
 #regler{min-height:52px}#regler span{background:var(--sur);color:var(--accent);border-radius:6px;padding:1px 6px;margin-left:7px;font-size:13px}
 nav{position:fixed;inset:auto 0 0;height:var(--nav);padding:0 16px env(safe-area-inset-bottom);display:flex;background:var(--fond);border-top:1.5px solid var(--trait)}
-nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:650;color:var(--doux)}
-nav svg{box-sizing:content-box;padding:2px 16px;border-radius:99px;transition:background-color .2s}
-nav [aria-pressed=true]{color:var(--lien);font-weight:750}nav [aria-pressed=true] svg{background:var(--accent);color:var(--sur)}
+nav button{flex:1;display:grid;place-items:center}
+nav span{display:grid;place-items:center;width:112px;height:42px;border-radius:99px;background:#fff;opacity:.55;transition:opacity .2s,box-shadow .2s}nav [data-source=gcc] span{background:#25222f}nav img{background:none;border-radius:0}
+nav [aria-pressed=true] span{opacity:1;box-shadow:0 0 0 2px var(--fond),0 0 0 4.5px var(--lien)}
 
+.tampon{display:inline-block;width:27px;height:20px;fill:currentColor;stroke:none;vertical-align:-5px;color:var(--encre)}
+#rapides .tampon{width:43px;height:32px;color:inherit;vertical-align:middle}
 /* Édition et état (ou note) : en un geste */
 #rapides{display:grid;gap:10px;padding-block:4px 6px}#rapides>div{display:flex;gap:5px}
 #rapides button{flex:1 1 0;min-height:44px;border-radius:9px;font-size:14px;font-weight:700;background:var(--voile)}
@@ -126,12 +128,13 @@ pre{font:13px/1.5 ui-monospace,monospace;background:var(--creux);border-radius:1
 @media(max-width:359px){#rapides button{font-size:13px}#rapides>div{gap:3px}#regler{padding:0 14px}}
 @media(min-width:700px){:root{--nav:0px}header{top:0}header .large{grid-template-columns:auto 1fr auto auto auto;column-gap:14px}
   .recherche{grid-area:1/2}#regler{grid-area:1/3}header .rond{grid-area:1/5}
-  nav{position:static;height:auto;border:0;padding:0;background:none;grid-area:1/4}nav button{flex-direction:row;padding:0 8px;min-height:44px;font-size:15px;color:var(--doux-ciel)}
+  nav{position:static;height:auto;border:0;padding:0;background:none;grid-area:1/4}nav button{padding:0 4px}nav span{width:92px}
   #rapides{grid-template-columns:260px 1fr;gap:16px}.mediane{font-size:40px}}
 @media(prefers-reduced-motion:reduce){*,::backdrop{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<svg hidden><symbol id="tampon" viewBox="0 0 120 89"><path fill-rule="evenodd" d="M57.7 89.4C46.7 88.6 36.5 81.4 32.1 71.4C23.1 51.2 37.3 28.4 59.3 27.9C81.6 27.3 97.1 49.8 88.6 70.3C83.6 82.7 71.1 90.4 57.7 89.4ZM69.7 76.5L69.7 75.4L68.2 75.3C66.4 75.2 65.9 75.1 65.2 74.4C64.4 73.5 64.5 75.1 64.4 55.3L64.4 37.8L64 37.6L63.6 37.3L62.2 38.0C59.4 39.3 56.6 40.4 52.8 41.6L50.7 42.3L50.7 42.6C50.7 42.8 50.8 43.3 50.8 43.8L50.9 44.8L52.2 44.4C54.9 43.5 55.8 43.7 56.2 45.2C56.5 46.2 56.4 72.5 56.1 73.4C55.7 74.8 54.8 75.2 52.4 75.3L50.8 75.4L50.8 76.5L50.8 77.7L60.3 77.7L69.7 77.7L69.7 76.5ZM12.5 60.0C5.7 58.9 0.1 58 0 58.0C-0 57.9 2.3 42.7 2.5 42.3C2.5 42.1 8.7 43 8.9 43.1C8.9 43.1 7.8 50.6 7.7 51.1L7.6 51.3L9 51.6C9.9 51.7 10.5 51.7 10.5 51.7C10.5 51.6 10.8 49.9 11.2 47.9C11.5 45.9 11.8 44.2 11.8 44.2C11.8 44.2 18.2 45.2 18.2 45.2C18.2 45.2 17.9 46.8 17.6 48.8C17.3 50.8 17 52.5 17.1 52.6C17.1 52.8 19.1 53.3 20 53.3L20.3 53.3L20.9 49.2C21.3 46.9 21.6 45 21.7 45.0C21.7 44.8 27.8 45.7 28 45.9C28 45.9 27.5 49.5 26.8 53.9C26.1 58.2 25.5 61.9 25.5 61.9C25.5 62.1 25 62 12.5 60.0ZM94.7 61.8C94.5 61.2 93.4 55.3 93.4 55.3C93.7 55.1 101.8 48.9 101.8 48.8C101.8 48.8 101.6 48.8 101.4 48.9C98.8 49.5 92.4 50.8 92.4 50.8C92.3 50.7 90.8 43.6 90.9 43.5C91.1 43.3 116.1 38.1 116.1 38.3C116.3 38.7 117.5 44.6 117.5 44.8C117.5 44.9 116.3 45.9 113.5 48.0C111.4 49.7 109.6 51 109.6 51.0C109.6 51.1 111.6 50.6 114 50.1C116.5 49.6 118.4 49.2 118.5 49.2C118.5 49.3 120 56.4 119.9 56.5C119.9 56.5 114.3 57.7 107.5 59.2C100.7 60.6 95 61.8 94.9 61.8C94.8 61.9 94.7 61.8 94.7 61.8ZM19.2 35.7C13.9 31 9.6 27.1 9.6 27.1C9.5 27 14.8 21 15.7 20.1C20.3 15.8 26.6 16.2 32 21.0C37.3 25.8 38.6 32.3 35.2 37.0C34.8 37.5 28.8 44.3 28.7 44.3C28.7 44.3 24.4 40.4 19.2 35.7ZM89.4 39.3C84.2 38.6 80.5 33.9 80.9 28.7C81.5 23 87.6 16.5 93.6 15.3C99.7 14 105.4 18.5 105.4 24.7C105.4 32 96.4 40.2 89.4 39.3ZM29.6 33.7C30.7 32 30.2 30.3 27.7 27.8C24.2 24.3 21.4 23.4 19.8 25.2L19.5 25.4L19.8 25.8C20.5 26.5 29.1 34.2 29.2 34.2C29.2 34.2 29.4 33.9 29.6 33.7ZM91.4 31.7C92.5 31.1 93.4 30.4 95 28.8C98.2 25.7 98.9 24 97.4 22.7C96.1 21.6 94.2 22.5 91.1 25.5C88.5 28.1 87.7 29.8 88.4 31.0C89.1 32.1 90 32.3 91.4 31.7ZM42.9 30.0C42.4 28.9 32.6 6.8 32.6 6.7C32.7 6.6 39.6 3.6 39.7 3.7C39.8 3.8 50.2 27.2 50.1 27.2C50.1 27.3 43.2 30.4 43.1 30.4C43.1 30.4 43 30.2 42.9 30.0ZM71.2 28.0C69.3 27.3 67.7 26.8 67.7 26.7C67.6 26.7 75.9 2.5 76 2.4C76.1 2.3 83.2 4.7 83.3 4.8C83.4 4.9 75 29.2 74.9 29.2C74.8 29.2 73.2 28.7 71.2 28.0ZM55 25.9C55 25.5 54.4 7 54.4 7.0C54.3 6.9 53.2 7 51.7 7.0C50.3 7.1 49.1 7.1 49 7.1C49 7 48.8 0.7 48.8 0.6C48.9 0.6 67.1 -0 67.2 0.0C67.3 0.1 67.5 6.3 67.4 6.4C67.4 6.5 66.2 6.5 64.8 6.6C63.4 6.6 62.2 6.7 62.2 6.7C62.2 6.7 62.3 10.8 62.5 15.8C62.6 20.7 62.8 25.1 62.8 25.4L62.8 26.0L60.7 26.1C59.6 26.1 57.8 26.2 56.8 26.2L55 26.3L55 25.9Z"/></symbol></svg>
 <form id="filtres" role="search">
 <header><div class="large">
   <h1>Cote Wizards</h1>
@@ -139,7 +142,7 @@ pre{font:13px/1.5 ui-monospace,monospace;background:var(--creux);border-radius:1
   <div class="recherche"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
     <input id="recherche" name="texte" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Carte, série ou numéro" placeholder="Nom, série ou numéro"></div>
   <button type="button" id="regler" class="plein" aria-haspopup="dialog">Filtres</button>
-  <nav aria-label="Source des ventes"><button type="button" data-source="gcc"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M5 7h14M9 11h6v7H9z"/></svg>GCC</button><button type="button" data-source="ebay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9zM7.5 7.5h.01"/></svg>eBay</button></nav>
+  <nav aria-label="Source des ventes"><button type="button" data-source="gcc"><span><img src="gcc.png" alt="GCC" width="66" height="22"></span></button><button type="button" data-source="ebay"><span><img src="ebay.svg" alt="eBay" width="64" height="25"></span></button></nav>
 </div></header>
 <div class="large" id="rapides"></div>
 <dialog id="reglages" aria-labelledby="titre-reglages">
@@ -221,6 +224,14 @@ function image(url, brille) {
   if (url) i.src = url; else i.onerror();
   return i;
 }
+const edition1 = e => e === "Edition 1" || e === "1st Edition";
+function tampon() { // le tampon « Edition 1 » imprimé sur les cartes
+  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), u = document.createElementNS(s.namespaceURI, "use");
+  s.setAttribute("class", "tampon"); s.setAttribute("role", "img"); s.setAttribute("aria-label", "Édition 1"); u.setAttribute("href", "#tampon"); s.append(u);
+  return s;
+}
+const edition = e => edition1(e) ? tampon() : libelle(e);
+const suite = l => l.filter(Boolean).flatMap((x, i) => i ? [" · ", x] : [x]);
 function mediane(l) {
   const p = l.map(v => v.montant).sort((a, b) => a - b), m = p.length >> 1;
   return p.length % 2 ? p[m] : (p[m - 1] + p[m]) / 2;
@@ -239,10 +250,10 @@ const SETS = {"Set de base": "base1", "Base Set": "base1", Jungle: "base2", Foss
 const LANGUES = {English: 1, French: 2, Japanese: 7}, ETAT_MIN = {MT: 1, NM: 2, EX: 3, TBE: 4, GD: 4, LP: 5, PL: 6, PO: 7}; // TBE n'existe pas sur Cardmarket : Good minimum
 let chemins = {};
 function lienCardmarket(v) {
-  const langue = source.langue && form.langue.value || v.langue || "French", edition = form.edition.value;
+  const langue = source.langue && form.langue.value || v.langue || "French", choisie = form.edition.value;
   const q = new URLSearchParams({language: LANGUES[langue], minCondition: ETAT_MIN[form.etat.value] ?? 4}); // comme prix_wizard : Good minimum par défaut
-  if (edition === "Edition 1" || edition === "1st Edition") q.append("isFirstEd", "Y");
-  if (edition === "Unlimited") q.append("isFirstEd", "N");
+  if (edition1(choisie)) q.append("isFirstEd", "Y");
+  if (choisie === "Unlimited") q.append("isFirstEd", "N");
   const chemin = langue !== "Japanese" && chemins[`${SETS[v.serie]}-${v.carte_id?.split("/")[0].replace(/^0+/, "")}`]; // les séries japonaises ont une autre numérotation
   if (!chemin) q.append("searchString", v.carte.replace(/^[A-Z]{2,3} A | (Holo|Reverse)\b/g, ""));
   return `https://www.cardmarket.com/fr/Pokemon/Products/${chemin ? "Singles/" + chemin : "Search"}?${q}`;
@@ -279,8 +290,9 @@ function vente(v) {
   const li = el("li"), a = el("a"), infos = el("div"), prix = el("div", null, "prix");
   a.href = v.url; a.target = "_blank"; a.rel = "noopener";
   // sous la fiche d'une carte, inutile de répéter son nom à chaque vente
-  if ($("fiche").hidden) infos.append(el("b", v.carte), el("small", [v.serie, v.carte_id, v.edition && libelle(v.edition)].filter(Boolean).join(" · ")), pastille(v));
-  else infos.append(pastille(v), el("small", v.edition ? libelle(v.edition) : "Édition inconnue"));
+  const precis = el("small");
+  if ($("fiche").hidden) { precis.append(...suite([v.serie, v.carte_id, v.edition && edition(v.edition)])); infos.append(el("b", v.carte), precis, pastille(v)); }
+  else { precis.append(v.edition ? edition(v.edition) : "Édition inconnue"); infos.append(pastille(v), precis); }
   prix.append(el("b", euros(v.montant), "etiquette"), el("small", jour(v[source.date])));
   if (source === SOURCES.ebay) {
     const b = el("button", "⋯"); b.type = "button"; b.setAttribute("aria-label", "Corriger la vente " + v.carte); b.onclick = () => corriger(v); li.append(b);
@@ -351,9 +363,9 @@ function montrerFiltres() {
     c.classList.toggle("actif", actif);
     if (actif && c.name !== "edition" && c.name !== source.rapide[0]) actifs.push(c);
     if (c.closest("label").hidden || !c.value && c.name !== "mois") continue;
-    resume.push(c.options ? (c.name === "note" ? "Note " : "") + c.selectedOptions[0].text : `${c.name === "min" ? "dès" : "jusqu'à"} ${euros(+c.value)}`);
+    resume.push(edition1(c.value) ? tampon() : c.options ? (c.name === "note" ? "Note " : "") + c.selectedOptions[0].text : `${c.name === "min" ? "dès" : "jusqu'à"} ${euros(+c.value)}`);
   }
-  $("resume").textContent = resume.join(" · ");
+  $("resume").replaceChildren(...suite(resume));
   $("regler").replaceChildren("Filtres", ...actifs.length ? [el("span", actifs.length)] : []);
   for (const b of $("rapides").querySelectorAll("button")) b.setAttribute("aria-pressed", form[b.dataset.champ].value === b.value);
 }
@@ -361,7 +373,7 @@ function dessinerRapides() {
   $("rapides").replaceChildren(...[["edition", [["Edition 1", "Édition 1"], ["Unlimited", "Unlimited"]]], source.rapide].map(([champ, valeurs]) => {
     const g = el("div"); g.setAttribute("role", "group"); g.setAttribute("aria-label", champ === "edition" ? "Édition" : champ === "etat" ? "État" : "Note");
     for (const [valeur, nom] of valeurs) {
-      const b = el("button", champ === "edition" ? nom : valeur, champ === "etat" ? "etat-carte " + valeur : ""); b.type = "button"; b.value = valeur; b.dataset.champ = champ; b.title = nom; b.setAttribute("aria-label", nom);
+      const b = el("button", champ === "edition" ? nom : valeur, champ === "etat" ? "etat-carte " + valeur : ""); b.type = "button"; b.value = valeur; b.dataset.champ = champ; b.title = nom; b.setAttribute("aria-label", nom); if (edition1(valeur)) b.replaceChildren(tampon());
       b.onclick = () => { regler(champ, form[champ].value === valeur ? "" : valeur); afficher(); }; g.append(b);
     }
     return g;

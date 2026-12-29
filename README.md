@@ -33,7 +33,7 @@ Quota eBay : 5 000 recherches par jour, environ 1 700 par passage. GitHub coupe 
 
 ## Page de consultation (`docs/index.html`)
 https://clemtoon.github.io/pokemon-prices/ : pensée pour le téléphone, avec une icône et un affichage plein écran une fois ajoutée à l'écran d'accueil (`icone.svg` est la source de `icone.png`). Onglets GCC / eBay, petit bouton Suivi (lignes récupérées par jour), recherche (« ectoplasma fossile », « 4/102 »), prix médian d'une carte et détail par note ou état, édition et état (ou note sur GCC) en un geste sous la recherche, le reste (langue, période, société, série, prix…) dans « Filtres ».
-Bouton Cardmarket sur la fiche d'une carte : page de la carte avec la langue, l'édition et l'état minimum choisis (Good par défaut). Les adresses viennent de `docs/cardmarket.json` (id TCGdex -> chemin, relevé par `resolve.js` du dépôt `prix_wizard`, plus Expedition et Aquapolis) ; carte absente du fichier ou japonaise : recherche par nom. Logo : Simple Icons.
+Bouton Cardmarket sur la fiche d'une carte : page de la carte avec la langue, l'édition et l'état minimum choisis (Good par défaut). Les adresses viennent de `docs/cardmarket.json` (id TCGdex -> chemin, relevé par `resolve.js` du dépôt `prix_wizard`, plus Expedition et Aquapolis) ; carte absente du fichier ou japonaise : recherche par nom. Logo : Simple Icons. Tampon « Edition 1 », `ebay.svg` et `gcc.png` : images fournies par l'utilisateur, les deux premières vectorisées.
 eBay et Suivi demandent de se connecter (une fois par appareil) ; GCC reste public.
 Activation (une fois) : Settings > Pages > Deploy from a branch > `main` / `/docs`.
 
