@@ -298,14 +298,14 @@ async function suivre() {
     const [passages, gcc] = await Promise.all([`ebay_passages?debut=gte.${depuis}&order=debut.desc`, `gcc_jours?jour=gte.${depuis}&order=jour.desc`].map(async c => (await lire(c)).json()));
     // un jour compte plusieurs passages : on additionne les nouveautés, pas les annonces en ligne revues à chaque fois
     const jours = grouper(passages, p => cle(p.debut)).map(l => ({jour: cle(l[0].debut), passages: l.length, vues: Math.max(...l.map(p => p.vues)), reconnues: Math.max(...l.map(p => p.reconnues)),
-      ...Object.fromEntries(["nouvelles", "vendues", "invendues", "perdues", "erreurs"].map(c => [c, l.reduce((s, p) => s + p[c], 0)]))}));
+      ...Object.fromEntries(["nouvelles", "vendues", "invendues", "perdues", "erreurs"].map(c => [c, l.reduce((s, p) => s + p[c], 0)])), reportees: l[0].reportees}));
     const h = jours.find(j => j.jour === hier) ?? {}, dernier = passages[0], blocs = [];
     if (!dernier || Date.now() - new Date(dernier.debut) > 30 * 36e5) {
       const b = bloc("Aucun passage eBay depuis plus de 30 heures", el("small", "Relancez « Suivi ventes eBay » dans l'onglet Actions du dépôt GitHub.")); b.className = "alerte"; b.setAttribute("role", "alert"); blocs.push(b);
     }
-    blocs.push(bloc("eBay hier, " + court(hier), tuiles([["Vendues", h.vendues], ["Invendues", h.invendues], ["Nouvelles annonces", h.nouvelles], ["Reconnues", h.reconnues], ["Vues", h.vues], ["Passages", h.passages]])),
-      bloc("eBay par jour", tableau(["Jour", "Vendues", "Nouvelles", "Perdues", "Erreurs"], jours.map(j => [court(j.jour), j.vendues, j.nouvelles, j.perdues, j.erreurs])),
-        el("small", "Perdues : eBay ne montrait plus l'annonce, le résultat est inconnu. Erreurs : appels eBay ratés, retentés au passage suivant.")),
+    blocs.push(bloc("eBay hier, " + court(hier), tuiles([["Vendues", h.vendues], ["Invendues", h.invendues], ["Nouvelles annonces", h.nouvelles], ["Reconnues", h.reconnues], ["Perdues", h.perdues], ["Passages", h.passages]])),
+      bloc("eBay par jour", tableau(["Jour", "Vendues", "Nouvelles", "Reportées", "Erreurs"], jours.map(j => [court(j.jour), j.vendues, j.nouvelles, j.reportees, j.erreurs])),
+        el("small", "Reportées : annonces à vérifier au passage suivant, faute de quota eBay. Erreurs : appels eBay ratés, retentés eux aussi.")),
       bloc("GCC par jour", tuiles([["Ventes ajoutées hier", gcc.find(j => j.jour === hier)?.nouvelles]]), tableau(["Jour", "Ventes ajoutées"], gcc.map(j => [court(j.jour), j.nouvelles]))));
     if (dernier) blocs.push(el("p", `Dernier passage eBay : ${new Date(dernier.debut).toLocaleString("fr-FR", {dateStyle: "long", timeStyle: "short"})}`, "doux"));
     $("suivi").replaceChildren(...blocs);

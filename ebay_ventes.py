@@ -33,6 +33,7 @@ ETATS = [("PO", r"\bpoor\b|mauvais etat|abimee?"), ("LP", r"light(?:ly)? played|
 ETATS_LONGS = [("PO", r"mauvais etat|tres abimee?"), ("LP", r"lightly played"), ("NM", r"near mint|proche du neuf|quasi neuve?"),
                 ("EX", r"excellent etat|etat excellent"), ("TBE", r"tres bon etat"), ("GD", r"bon etat")]
 ETATS_EBAY = {"Near Mint": "NM", "Lightly Played": "EX", "Moderately Played": "GD", "Heavily Played": "PO"}
+RELEVE = 2000  # appels à prévoir pour relever toutes les annonces en ligne (1 700 mesurés)
 FRANCOPHONES = {"FR", "BE", "CH", "LU", "MC"}
 
 def propre(t):
@@ -97,7 +98,7 @@ def ligne(it):
                       url=it["itemWebUrl"].split("?")[0], image_url=(it.get("image") or {}).get("imageUrl"))
 
 def ebay(tok, chemin):
-    r = urllib.request.Request("https://api.ebay.com/buy/browse/v1/" + chemin,
+    r = urllib.request.Request(urllib.parse.urljoin("https://api.ebay.com/buy/browse/v1/", chemin),
         headers={"Authorization": f"Bearer {tok}", "X-EBAY-C-MARKETPLACE-ID": "EBAY_FR"})
     for essai in range(3):
         try:
@@ -170,37 +171,30 @@ def cloture(x, it):
     return x
 
 def relire(tok, lignes, bilan):
-    """Relit par 20 (quota séparé) ; celles que l'appel groupé omet sont relues une à une."""
-    ids = {x["id"]: x for x in lignes}
-    def lot(l):
+    """Une par une : l'appel groupé d'eBay est réservé à certains comptes."""
+    def une(x):
         try:
-            lus = {it["itemId"]: it for it in ebay(tok, "item/?item_ids=" + urllib.parse.quote(",".join(l), safe=",")).get("items", [])}
+            return cloture(x, ebay(tok, "item/" + urllib.parse.quote(x["id"], safe="")))
         except OSError as e:
-            print("Relecture groupée ratée :", e); lus = {}
-        for i in set(l) - set(lus):
-            try:
-                lus[i] = ebay(tok, "item/" + urllib.parse.quote(i, safe=""))
-            except urllib.error.HTTPError as e:
-                if e.code == 404:
-                    lus[i] = None
-                else:
-                    bilan["erreurs"] += 1  # reste suivie, relue au prochain passage
-            except OSError:
-                bilan["erreurs"] += 1
-        return [cloture(ids[i], it) for i, it in lus.items() if i in ids]
-    tous = list(ids)
+            if getattr(e, "code", None) == 404:
+                return cloture(x, None)
+            bilan["erreurs"] += 1  # reste suivie, relue au prochain passage
     with ThreadPoolExecutor(4) as ex:
-        return [x for r in ex.map(lot, [tous[i:i + 20] for i in range(0, len(tous), 20)]) for x in r]
+        return [x for x in ex.map(une, lignes) if x]
 
-def tout(params, maxi=10**9):
+def quota(tok):
+    """Appels eBay restants aujourd'hui (5 000 par jour, remis à zéro à 8 h UTC)."""
+    d = ebay(tok, "/developer/analytics/v1_beta/rate_limit/?api_name=browse&api_context=buy")
+    return next(x["rates"][0]["remaining"] for x in d["rateLimits"][0]["resources"] if x["name"] == "buy.browse")
+
+def tout(params):
     """Lit la table par pages de 1 000."""
     res = []
-    while len(res) < maxi:
+    while True:
         page = supabase("GET", f"?{params}&order=id&limit=1000&offset={len(res)}", table=EBAY)
         res += page
         if len(page) < 1000:
-            break
-    return res
+            return res
 
 def envoyer(lignes):
     for i in range(0, len(lignes), 500):
@@ -211,7 +205,9 @@ def main():
     if not cle and os.environ.get("GITHUB_ACTIONS"):
         raise SystemExit("Secret SUPABASE_KEY absent : Settings > Secrets and variables > Actions")
     bilan = Counter(erreurs=0)
-    lignes = collecte(tok, bilan)
+    # pas de quoi tout relever : on relit seulement les enchères finies, le passage suivant fera le reste
+    complet = quota(tok) >= RELEVE
+    lignes = collecte(tok, bilan) if complet else {}
     if not cle:
         return print("\n".join(f'{l["montant"]:.2f}€ {l["serie"]} {l["carte_id"]} {l["carte"]} | {l["titre"]}' for l in lignes.values()))
     # une annonce vendue reste parfois quelques heures dans la recherche : ne pas écraser son résultat
@@ -219,11 +215,14 @@ def main():
     envoyer([l for i, l in lignes.items() if i not in finies])
     # à relire : enchères finies, achats immédiats sortis de la recherche
     colonnes = "select=*&statut=eq.suivie"
-    a_relire = tout(f"{colonnes}&type_vente=eq.ENCHERE&date_fin=lt.{iso(now)}") + tout(f"{colonnes}&type_vente=eq.DIRECT&vu_le=lt.{iso(now)}", 10000)
-    closes = relire(tok, a_relire, bilan)
+    a_relire = tout(f"{colonnes}&type_vente=eq.ENCHERE&date_fin=lt.{iso(now)}")
+    if complet:
+        a_relire += sorted(tout(f"{colonnes}&type_vente=eq.DIRECT&vu_le=lt.{iso(now)}"), key=lambda x: x["vu_le"])
+    possibles = max(0, quota(tok) - 50)  # 50 appels gardés pour le mail du soir
+    closes = relire(tok, a_relire[:possibles], bilan)
     envoyer(closes)
     statuts = Counter(x["statut"] for x in closes)
-    ligne_bilan = dict(debut=iso(now), vues=bilan["vues"], reconnues=bilan["reconnues"], nouvelles=len(tout(f"select=id&created_at=gte.{iso(now)}")),
+    ligne_bilan = dict(debut=iso(now), vues=bilan["vues"], reportees=len(a_relire[possibles:]), reconnues=bilan["reconnues"], nouvelles=len(tout(f"select=id&created_at=gte.{iso(now)}")),
                        vendues=statuts["vendue"], invendues=statuts["invendue"], perdues=statuts["perdue"], ecartees=statuts["ecartee"], erreurs=bilan["erreurs"])
     supabase("POST", "", ligne_bilan, TABLE.replace("gcc_ventes", "ebay_passages"))
     print(ligne_bilan, "| relues :", len(a_relire))

@@ -17,7 +17,7 @@ create index on public.ebay_ventes (created_at);
 
 create table public.ebay_passages (
   debut timestamptz primary key, fin timestamptz not null default now(), vues int not null, reconnues int not null, nouvelles int not null,
-  vendues int not null, invendues int not null, perdues int not null, ecartees int not null, erreurs int not null
+  vendues int not null, invendues int not null, perdues int not null, ecartees int not null, reportees int not null default 0, erreurs int not null
 );
 alter table public.ebay_passages enable row level security;
 create policy "lecture publique" on public.ebay_passages for select to anon, authenticated using (true);

@@ -57,9 +57,11 @@ assert (l["type_vente"], l["montant"], l["offre_possible"], l["date_fin"], l["ur
 assert e.ligne({**res, "itemLocation": {"country": "GB"}}) is None and e.ligne({**res, "itemLocation": {"country": "DE"}, "title": res["title"] + " FR"})
 
 def faux_ebay(tok, chemin):
-    if chemin.startswith("item/?item_ids="):
-        return {"items": [annonce(1, itemId="1")]}
+    if "/1" in chemin:
+        return annonce(1)
     raise urllib.error.HTTPError("", 404 if "/2" in chemin else 429, "", {}, None)
+e.ebay = lambda tok, chemin: {"rateLimits": [{"resources": [{"name": "buy.browse", "rates": [{"remaining": 4320}]}]}]}
+assert e.quota("t") == 4320
 e.ebay = faux_ebay
 bilan = Counter()
 r = e.relire("t", [suivie, {**suivie, "id": "2"}, {**suivie, "id": "3"}], bilan)
