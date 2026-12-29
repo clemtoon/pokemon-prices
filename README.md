@@ -12,7 +12,7 @@ Secrets du repo (Settings > Secrets and variables > Actions) :
 Test : onglet Actions > « Récap enchères GCC » > Run workflow. Réglages : `HEURES` (déf. 48), `SEUIL` (déf. 0,8).
 
 ## eBay (`ebay_pokemon.py`)
-Mail chaque soir vers 23h : enchères eBay.fr qui finissent sous 48 h + achats immédiats des dernières 24 h, Wizards FR, lots de communes/peu communes ou rares/holos/éd. 1 à l'unité. Pas de notion de bonne affaire.
+Mail chaque soir vers 23h : enchères eBay.fr qui finissent sous 48 h + achats immédiats des dernières 24 h, Wizards FR, lots de communes/peu communes ou rares/holos/éd. 1 à l'unité, à plus de 15 € (`PRIX_MIN` ; prix actuel pour une enchère). Pas de notion de bonne affaire.
 Secrets en plus : `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET` (clés Production, gratuites : developer.ebay.com > Application Keys).
 Les mots-clés (`LOTS`, `UNITES`) et filtres (`EXCLURE`) sont en haut du script.
 

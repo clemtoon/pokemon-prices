@@ -3,7 +3,7 @@
 
 API officielle eBay Browse (clés gratuites : developer.ebay.com). Enchères qui finissent bientôt + achats immédiats
 mis en ligne ces dernières 24 h (le workflow ne garde pas d'état, d'où la fenêtre glissante).
-Env : EBAY_CLIENT_ID, EBAY_CLIENT_SECRET, SMTP_USER, SMTP_PASS, MAIL_TO (sans SMTP_USER -> affiche), HEURES (déf. 48)
+Env : EBAY_CLIENT_ID, EBAY_CLIENT_SECRET, SMTP_USER, SMTP_PASS, MAIL_TO (sans SMTP_USER -> affiche), HEURES (déf. 48), PRIX_MIN (déf. 15)
 """
 import base64, json, os, re, smtplib, unicodedata, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
@@ -11,6 +11,7 @@ from email.message import EmailMessage
 from zoneinfo import ZoneInfo
 
 HEURES = float(os.environ.get("HEURES", 48))
+PRIX_MIN = float(os.environ.get("PRIX_MIN", 15))  # prix actuel pour une enchère
 LOTS = ["lot cartes pokemon wizards", "lot cartes pokemon set de base", "lot cartes pokemon jungle fossile team rocket",
         "lot cartes pokemon neo genesis", "lot 100 cartes pokemon vintage français"]
 UNITES = ["pokemon holo wizards français", "pokemon édition 1 français", "pokemon 1ère édition wizards",
@@ -90,10 +91,12 @@ def collecte(tok):
     encheres, directs, vus = [], [], set()
     for q in LOTS + UNITES:
         for filtre, tri, dest in ((f"buyingOptions:{{AUCTION}},itemEndDate:[..{iso(now + timedelta(hours=HEURES))}]", "endingSoonest", encheres),
-                                  (f"buyingOptions:{{FIXED_PRICE}},itemStartDate:[{iso(now - timedelta(hours=24))}..]", "newlyListed", directs)):
+                                  (f"buyingOptions:{{FIXED_PRICE}},price:[{PRIX_MIN}..],itemStartDate:[{iso(now - timedelta(hours=24))}..]", "newlyListed", directs)):
             for it in search(tok, q, filtre, tri):
                 if it["itemId"] not in vus and garde(it["title"], it.get("shortDescription", "")):
-                    vus.add(it["itemId"]); dest.append(normalise(it))
+                    vus.add(it["itemId"])
+                    if (x := normalise(it))["prix"] > PRIX_MIN:
+                        dest.append(x)
     encheres.sort(key=lambda x: x["fin"])
     directs.sort(key=lambda x: x["prix"])
     return encheres, directs
