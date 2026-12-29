@@ -1,0 +1,10 @@
+{
+  "name": "Cote Wizards",
+  "short_name": "Cote Wizards",
+  "lang": "fr",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#16245c",
+  "theme_color": "#16245c",
+  "icons": [{"src": "icone.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}, {"src": "icone.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]
+}

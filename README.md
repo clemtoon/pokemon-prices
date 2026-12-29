@@ -32,7 +32,7 @@ Installation : `ebay_ventes.sql` dans Supabase, mêmes secrets que ci-dessus (`E
 Quota eBay : 5 000 recherches par jour, environ 1 700 par passage. GitHub coupe les tâches planifiées d'un dépôt public après 60 jours sans activité : l'onglet Suivi alerte après 30 h sans passage.
 
 ## Page de consultation (`docs/index.html`)
-https://clemtoon.github.io/pokemon-prices/ : pensée pour le téléphone. Onglets GCC / eBay / Suivi (lignes récupérées par jour), recherche (« ectoplasma fossile », « 4/102 »), prix médian d'une carte et détail par note ou état, filtres langue, période, édition, état, société, note, série et prix.
+https://clemtoon.github.io/pokemon-prices/ : pensée pour le téléphone, avec une icône et un affichage plein écran une fois ajoutée à l'écran d'accueil (`icone.svg` est la source de `icone.png`). Onglets GCC / eBay / Suivi (lignes récupérées par jour), recherche (« ectoplasma fossile », « 4/102 »), prix médian d'une carte et détail par note ou état, édition et état (ou note sur GCC) en un geste sous la recherche, le reste (langue, période, société, série, prix…) dans « Filtres ».
 eBay et Suivi demandent de se connecter (une fois par appareil) ; GCC reste public.
 Activation (une fois) : Settings > Pages > Deploy from a branch > `main` / `/docs`.
 
