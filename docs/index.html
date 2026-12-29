@@ -24,8 +24,8 @@ habiller();
   --doux-ciel:#575266;--voile:#ffffff99;--saisie:#fff;--barre-etat:#fdfcfd;
   --ciel:linear-gradient(var(--fond),transparent 64px),linear-gradient(transparent 45%,var(--fond)),linear-gradient(115deg,#ffd3e4,#ffe7c8 28%,#d3f3df 52%,#cfe6fb 75%,#e3d7fc);
   --holo:linear-gradient(115deg,#ff9ec8,#ffd58a 28%,#a0efc2 52%,#8bcdff 75%,#c2a4ff);
-  --glisse:cubic-bezier(.32,.72,0,1);--rebond:cubic-bezier(.34,1.5,.64,1);--titres:Unbounded,Onest,system-ui,sans-serif;--nav:calc(64px + env(safe-area-inset-bottom))}
-.nuit{color-scheme:dark;--accent:#c9bcf5;--accent-creux:#b3a3ec;--sur:#1d1830;--lien:#c9bcf5;--etiquette:#f2d680;--alerte:#e9b27a;--rouge:#ff8a96;--encre:#eeedf3;--doux:#a5a4b4;--trait:#2f303b;--creux:#24252f;
+  --glisse:cubic-bezier(.32,.72,0,1);--rebond:cubic-bezier(.34,1.5,.64,1);--titres:Unbounded,Onest,system-ui,sans-serif;--piste:#e4dfea;--nav:calc(62px + env(safe-area-inset-bottom)*.6)}
+.nuit{color-scheme:dark;--accent:#c9bcf5;--accent-creux:#b3a3ec;--sur:#1d1830;--lien:#c9bcf5;--etiquette:#f2d680;--alerte:#e9b27a;--rouge:#ff8a96;--encre:#eeedf3;--doux:#a5a4b4;--trait:#2f303b;--creux:#24252f;--piste:#31323e;
   --fond:#17181f;--doux-ciel:#bdbccc;--voile:#ffffff1a;--saisie:#ffffff1c;--barre-etat:#26394a;--ciel:linear-gradient(#26394a,#33304f 45%,#2a2638 70%,var(--fond))}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
 html{background:var(--fond)}
@@ -57,10 +57,12 @@ header .rond{justify-self:end;background:var(--voile)}header .rond[aria-pressed=
 #recherche{width:100%;height:52px;border:0;border-radius:99px;padding:0 14px 0 50px;font-size:17px;font-weight:550;background:var(--saisie);-webkit-appearance:none}
 #recherche::placeholder{color:var(--doux-ciel);opacity:1}
 #regler{min-height:52px}#regler span{background:var(--sur);color:var(--accent);border-radius:6px;padding:1px 6px;margin-left:7px;font-size:13px}
-nav{position:fixed;inset:auto 0 0;height:var(--nav);padding:0 16px env(safe-area-inset-bottom);display:flex;background:var(--fond);border-top:1.5px solid var(--trait)}
-nav button{flex:1;display:grid;place-items:center}
-nav span{display:grid;place-items:center;width:112px;height:42px;border-radius:99px;background:#fff;opacity:.55;transition:opacity .2s,box-shadow .2s}nav [data-source=gcc] span{background:#25222f}nav img{background:none;border-radius:0}
-nav [aria-pressed=true] span{opacity:1;box-shadow:0 0 0 2px var(--fond),0 0 0 4.5px var(--lien)}
+/* Sélecteur flottant : une seule pastille blanche glisse sous l'onglet ouvert, seul à garder ses couleurs */
+nav{position:fixed;left:50%;translate:-50% 0;bottom:calc(10px + env(safe-area-inset-bottom)*.6);display:grid;grid-template-columns:1fr 1fr;width:228px;height:46px;padding:4px;border-radius:99px;background:var(--piste);box-shadow:0 0 0 3px var(--fond),0 6px 22px #14121c45}
+nav::before{content:"";grid-area:1/1;border-radius:99px;background:#fff;box-shadow:0 1px 4px #14121c40;transition:translate .32s var(--glisse),opacity .2s}
+nav:has([data-source=ebay][aria-pressed=true])::before{translate:100% 0}nav:not(:has([aria-pressed=true]))::before{opacity:0}
+nav button{grid-row:1;position:relative;display:grid;place-items:center;border-radius:99px}nav [data-source=gcc]{grid-column:1}nav [data-source=ebay]{grid-column:2}
+nav img{background:none;border-radius:0;filter:brightness(0);opacity:.42;transition:opacity .2s}.nuit nav img{filter:brightness(0) invert(1)}nav [aria-pressed=true] img{filter:none!important;opacity:1}
 
 .tampon{display:inline-block;width:27px;height:20px;fill:currentColor;stroke:none;vertical-align:-5px;color:var(--encre)}
 #rapides .tampon{width:43px;height:32px;color:inherit;vertical-align:middle}
@@ -87,6 +89,7 @@ nav [aria-pressed=true] span{opacity:1;box-shadow:0 0 0 2px var(--fond),0 0 0 4.
 .note{justify-self:start;border-radius:6px;padding:1px 7px;font-size:13px;font-weight:800;background:var(--creux)}
 
 img{object-fit:contain;display:block;background:var(--creux);border-radius:7px}img.holo{padding:3px;background:var(--holo)}
+#recherches{transition:opacity .15s}.attente{opacity:.45}
 #choix{margin-top:14px}.cartes{display:grid;gap:0 12px;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));margin-top:12px}
 .cartes button{text-align:left;display:grid;align-content:start;padding-bottom:18px;grid-row:span 5;grid-template-rows:subgrid}.cartes img{width:100%;aspect-ratio:63/88;margin-bottom:8px}
 .cartes b{font-size:15px;overflow-wrap:anywhere;line-height:1.2}.cartes small{font-size:13px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -104,7 +107,7 @@ img{object-fit:contain;display:block;background:var(--creux);border-radius:7px}i
 #ventes li{position:relative;border-top:1.5px solid var(--trait)}
 #ventes a{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:4px 14px;align-items:start;align-content:start;padding:14px 0;color:inherit;text-decoration:none;height:100%}
 #ventes img{width:64px;height:90px}#ventes a:has(.annonce) img{grid-row:span 2}#ventes div{min-width:0;display:grid;gap:3px}#ventes a>div:not(.prix){grid-template-columns:minmax(0,1fr)}#ventes b{font-weight:750;overflow-wrap:anywhere;line-height:1.2}#ventes div>b:not(.etiquette){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-#ventes :is(.precis,.marques){display:flex;align-items:center;gap:4px;white-space:nowrap}#ventes .marques{gap:7px;min-height:22px}:is(.precis>span,.marques>:not(svg)){overflow:hidden;text-overflow:ellipsis}.precis i{flex:none;font-style:normal}.marques :is(svg,span){flex:none}.precis+.marques{width:max-content}
+#ventes :is(.precis,.marques),.marques{display:flex;align-items:center;gap:4px;white-space:nowrap}#ventes .marques,.marques{gap:7px;min-height:22px}:is(.precis>span,.marques>:not(svg)){overflow:hidden;text-overflow:ellipsis}.precis i{flex:none;font-style:normal}.marques :is(svg,span){flex:none}.precis+.marques{width:max-content}
 #ventes .prix{justify-items:end;text-align:right;white-space:nowrap}#ventes .etiquette{font-size:15px;margin-bottom:3px}
 #ventes li:has(button) .annonce{margin-right:40px}#ventes li button{position:absolute;right:-8px;bottom:8px;width:44px;height:48px;font-size:22px;color:var(--doux)}
 .annonce{grid-column:2/-1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -117,6 +120,15 @@ dialog::backdrop{background:#14121c99}dialog[open]{animation:monter .38s var(--g
 @media(min-width:640px){dialog{margin:auto;border-radius:22px}}
 dialog h2{font-size:22px}dialog p{margin:6px 0 14px;overflow-wrap:anywhere}
 dialog .choix{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 18px}dialog .choix [aria-pressed=true]{background:var(--accent);color:var(--sur)}
+#vente{padding:0;max-height:96dvh;overflow:auto;overscroll-behavior:contain}
+.cadre{position:relative;background:var(--creux)}.photos{display:flex;height:min(54dvh,560px);overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}.photos::-webkit-scrollbar{display:none}.photos.fige{overflow:hidden}
+.photo{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;overflow:hidden;background:center/contain no-repeat;cursor:zoom-in}.photo img{width:100%;height:100%;background:none;border-radius:0}
+.photo.zoom{overflow:auto;overscroll-behavior:contain;cursor:zoom-out;background-image:none!important}.photo.zoom img{width:260%;height:260%;max-width:none}
+.cadre>.rond{position:absolute;background:#14121ca6;color:#fff;font-size:18px}.cadre>.rond:not(.fleche){right:12px;top:12px}.fleche{top:calc(50% - 22px);left:12px;font-size:26px!important;line-height:1}.fleche~.fleche{left:auto;right:12px}
+.compte{position:absolute;left:50%;bottom:12px;translate:-50% 0;background:#14121ca6;color:#fff;border-radius:99px;padding:4px 12px;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;pointer-events:none}
+@media(hover:none){.fleche{display:none}}.cadre:has(.fige) :is(.fleche,.compte){display:none}
+.infos{display:grid;gap:6px;padding:16px 20px 0}.infos p{margin:4px 0 0;font-size:15px}.tete{display:flex;justify-content:space-between;align-items:start;gap:12px}.tete h2{overflow-wrap:anywhere;min-width:0}.tete .etiquette{font-size:20px;flex:none}
+.infos .fin{position:sticky;bottom:0;display:flex;gap:8px;background:var(--fond);padding:10px 0 calc(16px + env(safe-area-inset-bottom)*.6)}.infos .fin>*{flex:1;display:grid;place-items:center;text-decoration:none}
 #correction>button{width:100%}#correction .danger{color:var(--rouge);margin-bottom:8px}
 label{display:grid;gap:6px;font-size:14px;font-weight:650}
 :is(#reglages,#connexion) :is(select,input){width:100%;height:50px;border:1.5px solid var(--trait);border-radius:12px;background:var(--fond);padding:0 12px;font-size:16px;font-weight:400}
@@ -139,7 +151,7 @@ pre{font:13px/1.5 ui-monospace,monospace;background:var(--creux);border-radius:1
 @media(max-width:359px){#rapides button{font-size:13px}#rapide{gap:3px}.haut h2{font-size:17px}#ventes a{grid-template-columns:52px minmax(0,1fr) auto;column-gap:10px}#ventes img{width:52px;height:73px}#regler{padding:0 14px}}
 @media(min-width:700px){:root{--nav:0px}header{top:0}header .large{grid-template-columns:auto 1fr auto auto auto;column-gap:14px}
   .recherche{grid-area:1/2}#regler{grid-area:1/3}header .rond{grid-area:1/5}
-  nav{position:static;height:auto;border:0;padding:0;background:none;grid-area:1/4}nav button{padding:0 4px}nav span{width:92px}
+  nav{position:relative;left:0;translate:none;bottom:0;width:190px;box-shadow:none;grid-area:1/4}
   #rapides{grid-template-columns:1fr 200px;gap:16px}.mediane{font-size:40px}}
 @media(prefers-reduced-motion:reduce){*,::backdrop{animation:none!important;transition:none!important}}
 </style>
@@ -153,7 +165,7 @@ pre{font:13px/1.5 ui-monospace,monospace;background:var(--creux);border-radius:1
   <div class="recherche"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
     <input id="recherche" name="texte" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Carte, série ou numéro" placeholder="Nom, série ou numéro"></div>
   <button type="button" id="regler" class="plein" aria-haspopup="dialog">Filtres</button>
-  <nav aria-label="Source des ventes"><button type="button" data-source="gcc"><span><img src="gcc.png" alt="GCC" width="66" height="22"></span></button><button type="button" data-source="ebay"><span><img src="ebay.svg" alt="eBay" width="64" height="25"></span></button></nav>
+  <nav aria-label="Source des ventes"><button type="button" data-source="gcc"><img src="gcc.svg" alt="GCC" width="60" height="20"></button><button type="button" data-source="ebay"><img src="ebay.svg" alt="eBay" width="60" height="24"></button></nav>
 </div></header>
 <div class="large" id="rapides"><div id="rapide" role="group"></div>
   <label class="ed1" title="Édition 1"><input type="checkbox" name="edition" value="Edition 1" aria-label="Édition 1"><svg class="tampon" aria-hidden="true"><use href="#tampon"/></svg></label></div>
@@ -199,6 +211,7 @@ pre{font:13px/1.5 ui-monospace,monospace;background:var(--creux);border-radius:1
 <p><a href="api.html">Documentation interactive</a> · <a href="https://github.com/clemtoon/pokemon-prices#api-publique">README</a></p></details></footer>
 </main>
 <div id="avis" role="status" hidden></div>
+<dialog id="vente" aria-labelledby="titre-vente"></dialog>
 <dialog id="correction" aria-labelledby="titre-correction"></dialog>
 
 <script>
@@ -207,19 +220,20 @@ const CLE = "sb_publishable_MCrPiyRtaoLVGOaCpLfQWQ_2EeBnpuU"; // clé publique :
 const ETATS = {MT: "Mint", NM: "Near mint", EX: "Excellent", TBE: "Très bon état", GD: "Bon", LP: "Light played", PL: "Played", PO: "Mauvais"}, TYPES = {ENCHERE: "Enchères", DIRECT: "Achat immédiat"}, libelle = v => ETATS[v] ?? TYPES[v] ?? v.replace(/^Edition/, "Édition");
 // rapide : filtre proposé en un geste sous la recherche, à côté de l'édition
 const SOURCES = {
-  gcc: {table: "gcc_ventes", date: "date_vente", listes: ["societe_gradation", "note", "serie"], langue: true, rapide: ["note"],
+  gcc: {nom: "GCC", table: "gcc_ventes", champs: "id,carte,carte_id,serie,edition,langue,note,societe_gradation,rarete,montant,date_vente,url,image_url,type_vente,nb_offres,num_certificat", date: "date_vente", listes: ["societe_gradation", "note", "serie"], langue: true, rapide: ["note"],
     intro: "Ventes conclues sur Graded Card Center : cartes gradées Wizards (FR, EN, JP) et Original Era japonais. Mise à jour chaque nuit."},
-  ebay: {table: "ebay_ventes", date: "date_fin", listes: ["etat", "type_vente", "societe_gradation", "note", "serie"], fixe: {statut: "eq.vendue"}, rapide: ["etat", Object.entries(ETATS)],
+  ebay: {nom: "eBay", table: "ebay_ventes", champs: "*", date: "date_fin", listes: ["etat", "type_vente", "societe_gradation", "note", "serie"], fixe: {statut: "eq.vendue"}, rapide: ["etat", Object.entries(ETATS)],
     intro: "Ventes réussies sur eBay.fr, enchères et achats immédiats : Wizards FR, gradées ou non, prix hors port. L'état vient du titre ou de la description, sinon de la fiche du vendeur. « Prix max » : le vendeur acceptait les offres, le prix payé peut être plus bas. Mise à jour deux fois par jour."},
 };
+// les photos eBay sont enregistrées en 1600 px : bien trop lourd pour une vignette
+const taille = (url, px) => url?.replace(/\/s-l\d+\./, `/s-l${px}.`).replace(/\/width=\d+,/, `/width=${px},`);
 const DEFAUTS = {langue: "French", mois: "12"};
 const LISTES = ["etat", "type_vente", "societe_gradation", "note", "serie"];
 const MAX = 1000, PAS = 30; // MAX : limite de lignes par appel de l'API
 const $ = id => document.getElementById(id), form = $("filtres");
 // GCC vend à l'euro rond ; sur eBay les centimes sont toujours écrits, sauf à partir de 1000 € où ils encombrent (plafond : valeur la plus haute affichée ensemble)
-const euros = (v, plafond = v) => { const d = source === SOURCES.ebay && plafond < 1000 ? 2 : 0; return v.toLocaleString("fr-FR", {style: "currency", currency: "EUR", minimumFractionDigits: d, maximumFractionDigits: d}); },
-  nombre = n => n.toLocaleString("fr-FR");
-const jour = d => new Date(d).toLocaleDateString("fr-FR", {day: "numeric", month: "short", year: "numeric"});
+const monnaie = [0, 2].map(d => new Intl.NumberFormat("fr-FR", {style: "currency", currency: "EUR", minimumFractionDigits: d, maximumFractionDigits: d})), dates = new Intl.DateTimeFormat("fr-FR", {day: "numeric", month: "short", year: "numeric"});
+const euros = (v, plafond = v) => monnaie[source === SOURCES.ebay && plafond < 1000 ? 1 : 0].format(v), nombre = n => n.toLocaleString("fr-FR"), jour = d => dates.format(new Date(d));
 let source = SOURCES.gcc, carte = null, ventes = [], total = 0, visibles = PAS, appel = 0, attente;
 
 function el(balise, texte, classe) {
@@ -233,7 +247,7 @@ const pastille = v => el("span", notation(v), v.societe_gradation || !v.etat ? "
 function image(urls, brille) { // plusieurs adresses : la suivante remplace celle qui manque
   const i = new Image(), reste = [urls].flat().filter(Boolean);
   if (brille) i.className = "holo";
-  i.loading = "lazy"; i.alt = ""; i.onerror = () => { if (reste.length) i.src = reste.shift(); else i.style.visibility = "hidden"; };
+  i.loading = "lazy"; i.decoding = "async"; i.alt = ""; i.onerror = () => { if (reste.length) i.src = reste.shift(); else i.style.visibility = "hidden"; };
   i.onerror();
   return i;
 }
@@ -286,8 +300,8 @@ function notesEntieres(v) {
   return [Math.floor(n), Math.ceil(n)].filter(x => x >= bas && x <= haut).map(x => ({...v, note: String(x)}));
 }
 
-function requete() {
-  const f = Object.fromEntries(new FormData(form)), q = new URLSearchParams(source.fixe);
+function requete(s = source) {
+  const f = Object.fromEntries(new FormData(form)), q = new URLSearchParams(s.fixe);
   if (carte) { q.append("serie", "eq." + carte.serie); q.append("carte_id", "eq." + carte.carte_id); }
   else for (const mot of f.texte.trim().split(/\s+/)) {
     const m = mot.replace(/[^\p{L}\p{N}/'’-]/gu, "");
@@ -296,20 +310,20 @@ function requete() {
     // "e" devient "_" (n'importe quel caractère) : "salameche" trouve "Salamèche"
     else { const t = `"*${m.replace(/[eéèêë]/gi, "_")}*"`; q.append("or", `(carte.ilike.${t},serie.ilike.${t})`); }
   }
-  if (source.langue && f.langue) q.append("langue", "eq." + f.langue);
+  if (s.langue && f.langue) q.append("langue", "eq." + f.langue);
   // une demi-note compte dans les deux notes voisines : de 6 à 9, on prend de 5.5 à 9.5
   const [bas, haut] = bornes();
-  if (!f.note && (bas > 1 || haut < 10)) {
+  if (s.rapide[0] === "note" && !f.note && (bas > 1 || haut < 10)) {
     const notes = []; for (let n = bas - .5; n <= haut + .5; n += .5) notes.push(n);
     q.append("note", `in.(${notes}${haut === 10 ? ',"10+"' : ""})`);
   }
-  for (const c of source.listes) if (f[c]) q.append(c, "eq." + f[c]);
+  for (const c of s.listes) if (f[c]) q.append(c, "eq." + f[c]);
   if (f.edition) q.append("edition", 'in.("Edition 1","1st Edition")'); // GCC nomme autrement les cartes anglaises
   if (f.min) q.append("montant", "gte." + f.min);
   if (f.max) q.append("montant", "lte." + f.max);
-  if (f.mois) { const d = new Date(); d.setMonth(d.getMonth() - f.mois); q.append(source.date, "gte." + d.toISOString().slice(0, 10)); }
+  if (f.mois) { const d = new Date(); d.setMonth(d.getMonth() - f.mois); q.append(s.date, "gte." + d.toISOString().slice(0, 10)); }
   const [col, sens] = $("tri").value.split(".");
-  q.append("order", `${col === "date" ? source.date : col}.${sens},id`);
+  q.append("order", `${col === "date" ? s.date : col}.${sens},id`);
   return q;
 }
 async function lire(chemin, entetes) {
@@ -319,23 +333,84 @@ async function lire(chemin, entetes) {
   return r;
 }
 
+// Les ventes changent deux fois par jour : une recherche déjà faite se réaffiche sans attendre pendant 10 minutes
+const memoire = new Map(), DUREE = 6e5;
+// 1000 lignes pour regrouper les ventes d'une recherche par carte ; sinon seulement de quoi remplir la liste
+const limite = () => carte || form.texte.value.trim() ? MAX : 2 * PAS;
+function charger(s, q) {
+  const cle = `${s.table}?${q}&select=${s.champs}&limit=${limite()}`;
+  let m = memoire.get(cle);
+  if (m && Date.now() - m.quand < DUREE) return m;
+  m = {quand: Date.now(), promesse: lire(cle, {Prefer: "count=exact"}).then(async r => ({ventes: (await r.json()).map(propre), total: +r.headers.get("content-range").split("/")[1]}))};
+  m.promesse.then(d => m.pret = d, () => { if (memoire.get(cle) === m) memoire.delete(cle); });
+  memoire.delete(cle); memoire.set(cle, m);
+  if (memoire.size > 20) memoire.delete(memoire.keys().next().value);
+  return m;
+}
+
+function marques(v) {
+  const m = el("div", null, "marques");
+  m.append(pastille(v)); if (v.edition) m.append(edition1(v.edition) ? tampon() : el("small", libelle(v.edition)));
+  return m;
+}
 function vente(v) {
   const li = el("li"), a = el("a"), infos = el("div"), prix = el("div", null, "prix");
   a.href = v.url; a.target = "_blank"; a.rel = "noopener";
+  a.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); montrer(v); };
   // une ligne par information, jamais coupée : nom, série et numéro, puis état et édition
-  const marques = el("div", null, "marques"), precis = el("small", null, "precis");
-  marques.append(pastille(v)); if (v.edition) marques.append(edition1(v.edition) ? tampon() : el("small", libelle(v.edition)));
+  const precis = el("small", null, "precis");
   precis.append(el("span", v.serie)); if (v.carte_id) precis.append(el("i", "· " + v.carte_id));
   if ($("fiche").hidden) infos.append(el("b", v.carte), precis); // sous la fiche d'une carte, inutile de répéter son nom
-  infos.append(marques);
+  infos.append(marques(v));
   prix.append(el("b", euros(v.montant) + (v.offre_possible && !v.nb_offres ? " max" : ""), "etiquette"), el("small", jour(v[source.date])));
   if (source === SOURCES.ebay) {
     const b = el("button", "⋯"); b.type = "button"; b.setAttribute("aria-label", "Corriger la vente " + v.carte); b.onclick = () => corriger(v); li.append(b);
   }
-  a.append(image(v.image_url, holo(v)), infos, prix);
+  a.append(image(taille(v.image_url, 225), holo(v)), infos, prix);
   if (source === SOURCES.ebay) a.append(el("small", v.titre, "annonce"));
   li.prepend(a);
   return li;
+}
+// Une vente, ouverte dans la page : photos à faire défiler, à toucher pour les agrandir
+function montrer(v) {
+  const d = $("vente"), photos = el("div", null, "photos"), compte = el("span", null, "compte"), infos = el("div", null, "infos"), fin = el("div", null, "fin");
+  const urls = v.photos?.length ? v.photos : [v.image_url].filter(Boolean), page = () => Math.round(photos.scrollLeft / photos.clientWidth) || 0;
+  urls.forEach((url, i) => {
+    const p = el("div", null, "photo"), img = image(taille(url, 960));
+    img.alt = `Photo ${i + 1} sur ${urls.length}`;
+    if (!i) p.style.backgroundImage = `url("${taille(v.image_url, 225)}")`; // la vignette, déjà chargée, en attendant la grande
+    p.onclick = e => {
+      const zoom = p.classList.toggle("zoom"), x = e.offsetX / img.clientWidth, y = e.offsetY / img.clientHeight;
+      photos.classList.toggle("fige", zoom);
+      if (!zoom) return;
+      img.src = taille(url, 1600);
+      p.scrollTo(x * p.scrollWidth - p.clientWidth / 2, y * p.scrollHeight - p.clientHeight / 2);
+    };
+    p.append(img); photos.append(p);
+  });
+  const cadre = el("div", null, "cadre"), fermer = el("button", "✕", "rond"), fleche = (texte, nom, sens) => {
+    const b = el("button", texte, "rond fleche"); b.type = "button"; b.setAttribute("aria-label", nom);
+    b.onclick = () => photos.scrollBy({left: sens * photos.clientWidth, behavior: "smooth"}); return b;
+  };
+  fermer.type = "button"; fermer.setAttribute("aria-label", "Fermer"); fermer.onclick = () => history.back();
+  cadre.append(photos, fermer);
+  if (urls.length > 1) {
+    photos.onscroll = () => compte.textContent = `${page() + 1} / ${urls.length}`;
+    compte.textContent = `1 / ${urls.length}`;
+    cadre.append(compte, fleche("‹", "Photo précédente", -1), fleche("›", "Photo suivante", 1));
+  }
+  const titre = el("h2", v.carte), prix = el("div", null, "tete"), voir = el("a", "Voir sur " + source.nom, "plein");
+  titre.id = "titre-vente"; prix.append(titre, el("b", euros(v.montant) + (v.offre_possible && !v.nb_offres ? " max" : ""), "etiquette"));
+  const enchere = /^(ENCHERE|AUCTION)/.test(v.type_vente);
+  infos.append(prix, marques(v), el("small", [v.serie, v.carte_id].filter(Boolean).join(" · ")),
+    el("small", [jour(v[source.date]), enchere ? "Enchère" : "Achat immédiat", v.nb_offres && `${v.nb_offres} offre${v.nb_offres > 1 ? "s" : ""}`, v.port && `+\u00a0${euros(v.port)}\u00a0de\u00a0port`].filter(Boolean).join(" · ")));
+  if (v.titre) infos.append(el("p", v.titre));
+  if (v.num_certificat) infos.append(el("small", "Certificat " + v.num_certificat));
+  voir.href = v.url; voir.target = "_blank"; voir.rel = "noopener"; fin.append(voir);
+  if (source === SOURCES.ebay) { const b = el("button", "Corriger", "leger"); b.type = "button"; b.onclick = () => { history.back(); corriger(v); }; fin.append(b); }
+  infos.append(fin); d.replaceChildren(cadre, infos);
+  history.pushState(carte, ""); // le bouton retour du téléphone referme la vente
+  d.showModal(); d.scrollTop = 0;
 }
 function dessinerChoix(n = 6) {
   const cartes = grouper(ventes.filter(v => v.carte_id), refCarte).sort((a, b) => b.length - a.length);
@@ -443,17 +518,21 @@ async function afficher() {
   const n = ++appel, q = requete();
   $("exemple").textContent = `curl "${API}${source.table}?${q}" \\\n  -H "apikey: ${CLE}"`;
   montrerFiltres();
-  $("etat").textContent = "Recherche…";
+  const m = charger(source, q), autre = source === SOURCES.gcc ? SOURCES.ebay : SOURCES.gcc;
+  if (!m.pret) { $("etat").textContent = "Recherche…"; $("recherches").classList.add("attente"); }
   try {
-    const r = await lire(`${source.table}?${q}&limit=${MAX}`, {Prefer: "count=exact"}), l = await r.json();
+    const d = m.pret ?? await m.promesse;
     if (n !== appel) return; // une recherche plus récente est partie
-    ventes = l.map(propre); total = +r.headers.get("content-range").split("/")[1]; visibles = PAS;
-    $("etat").textContent = total ? `${nombre(total)} vente${total > 1 ? "s" : ""}` : "Aucune vente. Essayez une période plus longue ou moins de filtres.";
+    ventes = d.ventes; total = d.total; visibles = PAS;
+    $("etat").textContent = total ? `${nombre(total)} vente${total > 1 ? "s" : ""} ${source.nom}` : "Aucune vente. Essayez une période plus longue ou moins de filtres.";
+    // la même recherche se prépare sur l'autre onglet, pour y passer sans attendre
+    setTimeout(() => { if (n === appel && (autre === SOURCES.gcc || session)) charger(autre, requete(autre)); }, 300);
   } catch (e) {
     if (n !== appel) return;
     ventes = []; total = 0;
     $("etat").textContent = `Impossible de charger les ventes (${e.message}). Touchez à nouveau l'onglet pour réessayer.`;
   }
+  $("recherches").classList.remove("attente");
   $("voir").textContent = total ? `Voir ${total > 1 ? `les ${nombre(total)} ventes` : "la vente"}` : "Aucune vente";
   dessinerFiche(dessinerChoix()); dessinerVentes();
 }
@@ -463,8 +542,8 @@ $("suite").onclick = async () => {
   if (visibles >= ventes.length) {
     $("suite").disabled = true;
     try {
-      const l = await (await lire(`${source.table}?${requete()}&limit=${MAX}&offset=${ventes.length}`)).json();
-      if (n === appel) ventes.push(...l);
+      const l = await (await lire(`${source.table}?${requete()}&select=${source.champs}&limit=${MAX}&offset=${ventes.length}`)).json();
+      if (n === appel) ventes.push(...l.map(propre));
     } catch { return; } finally { $("suite").disabled = false; }
     if (n !== appel) return;
   }
@@ -480,18 +559,18 @@ async function remplirListes() {
     if (choisis[c] && !absent && !chiffree(c, choisis[c])) regler(c, choisis[c]); // garde le filtre en changeant de source
   }
   try {
-    const valeurs = await (await lire(s.table + "_filtres?order=valeur")).json();
+    const valeurs = await (s.filtres ??= lire(s.table + "_filtres?order=valeur").then(r => r.json()));
     if (s !== source) return;
     valeurs.sort((a, b) => a.champ === "note" ? (parseFloat(b.valeur) || 0) - (parseFloat(a.valeur) || 0) : 0);
     for (const v of valeurs) if (s.listes.includes(v.champ) && !chiffree(v.champ, v.valeur) && ![...form[v.champ].options].some(o => o.value === v.valeur))
       form[v.champ].add(new Option(libelle(v.valeur), v.valeur));
-  } catch { /* afficher() signale déjà la panne */ }
+  } catch { s.filtres = null; /* afficher() signale déjà la panne */ }
 }
 // Lecture et corrections eBay : c'est la base qui vérifie le compte administrateur
 const AUTH = API.replace("rest/v1/", "auth/v1/token?grant_type=");
 let session = JSON.parse(localStorage.getItem("session") ?? "null"), minuterie;
 function garder(s) {
-  session = s;
+  session = s; if (!s) memoire.clear(); // les ventes eBay sont privées
   s ? localStorage.setItem("session", JSON.stringify(s)) : localStorage.removeItem("session");
 }
 async function authentifier(type, corps) {
@@ -514,6 +593,7 @@ async function modifier(v, champs) {
   const acces = await jeton();
   const r = await fetch(`${API}ebay_ventes?id=eq.${encodeURIComponent(v.id)}&select=id`, {method: "PATCH", body: JSON.stringify(champs),
     headers: {apikey: CLE, Authorization: "Bearer " + acces, "Content-Type": "application/json", Prefer: "return=representation"}});
+  memoire.clear();
   if (!r.ok || !(await r.json()).length) throw new Error(`La correction n'a pas été enregistrée (${r.ok ? "refusée" : "erreur " + r.status}).`);
 }
 function avis(texte, annuler) {
@@ -543,7 +623,7 @@ function corriger(v) {
   d.replaceChildren(titre, el("p", v.titre, "doux"), ...(v.societe_gradation ? [] : [el("b", "État de la carte"), choix]), ignorer, fermer);
   d.showModal();
 }
-for (const d of document.querySelectorAll("dialog")) d.addEventListener("click", e => { if (e.target === d) d.close(); });
+for (const d of document.querySelectorAll("dialog")) d.addEventListener("click", e => { if (e.target === d) d.id === "vente" ? history.back() : d.close(); });
 $("compte").textContent = "Se déconnecter";
 $("compte").onclick = () => { garder(null); choisir(onglet); };
 $("connexion").onsubmit = async e => {
@@ -556,7 +636,11 @@ $("connexion").onsubmit = async e => {
 };
 const relancer = () => { clearTimeout(attente); attente = setTimeout(afficher, 250); };
 function ouvrir(c) { carte = c; history.pushState(c, ""); afficher(); scrollTo(0, 0); }
-addEventListener("popstate", e => { carte = e.state; afficher(); }); // le bouton retour du téléphone referme la fiche
+addEventListener("popstate", e => { // le bouton retour du téléphone referme la vente ouverte, sinon la fiche
+  if ($("vente").open) return $("vente").close();
+  carte = e.state; afficher();
+});
+$("vente").addEventListener("cancel", e => { e.preventDefault(); history.back(); });
 function tuiles(donnees) {
   const dl = el("dl");
   for (const [nom, valeur] of donnees) { const d = el("div"); d.append(el("dt", nom), el("dd", nombre(valeur ?? 0))); dl.append(d); }

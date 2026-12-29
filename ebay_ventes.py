@@ -85,6 +85,10 @@ def etat_infere(titre, description, it):
                     return e, "eBay"
     return None, None
 
+def photos(it):
+    """Toutes les photos de l'annonce, dans l'ordre du vendeur (eBay ne les donne qu'à la relecture)."""
+    return [p["imageUrl"] for p in [it.get("image"), *(it.get("additionalImages") or [])] if p and p.get("imageUrl")]
+
 def ligne(it):
     """Résultat de recherche -> ligne à suivre, ou None."""
     if it["itemLocation"].get("country") not in FRANCOPHONES and not re.search(r"\b(?:fr|vf|franc\w*)\b", propre(it["title"])):
@@ -158,7 +162,7 @@ def cloture(x, it):
         attendre = offres and it.get("reservePriceMet") is not False and fin and fin > iso(now - timedelta(days=1))
         return {**x, "vu_le": iso(now), "statut": "invendue" if finie and not attendre else "suivie"}
     langue = next((a["value"] for a in it.get("localizedAspects") or [] if a["name"] == "Langue"), "Français")
-    x = {**x, "vu_le": iso(now), "statut": "vendue" if "fran" in langue.lower() else "ecartee", "nb_offres": offres,
+    x = {**x, "vu_le": iso(now), "statut": "vendue" if "fran" in langue.lower() else "ecartee", "nb_offres": offres, "photos": photos(it),
          "date_fin": min(fin or iso(now), iso(now)), "montant": float((it["currentBidPrice"] if offres else it["price"])["value"])}
     for d in it.get("conditionDescriptors") or []:  # société et note absentes du titre
         for v in d["values"]:

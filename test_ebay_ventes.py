@@ -40,6 +40,10 @@ assert ferme(annonce(0, itemEndDate=demain)) == ferme(annonce(0)) == ("suivie", 
 assert ferme(None) == ("perdue", 5)                                             # jamais compté comme une vente
 assert ferme(annonce(1, localizedAspects=[{"name": "Langue", "value": "Anglais"}]))[0] == "ecartee"
 
+p = lambda n: {"imageUrl": f"https://i/{n}.jpg"}
+assert e.cloture(suivie, annonce(1, image=p(1), additionalImages=[p(2), p(3)]))["photos"] == [f"https://i/{n}.jpg" for n in (1, 2, 3)]
+assert e.cloture(suivie, annonce(1))["photos"] == [] and "photos" not in e.cloture(suivie, annonce(0))
+
 lp = etat("Lightly Played/Excellent (légers défauts)")
 infere = lambda **k: (lambda x: (x["etat"], x["etat_source"]))(e.cloture({**suivie, "titre": k.pop("titre", suivie["titre"])}, annonce(1, **k)))
 assert infere(titre="Ectoplasma 5/62 NM", shortDescription="bon état", conditionDescriptors=lp) == ("NM", "titre")

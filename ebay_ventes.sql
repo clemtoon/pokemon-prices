@@ -5,7 +5,7 @@ create table public.ebay_ventes (
   type_vente text not null check (type_vente in ('ENCHERE', 'DIRECT')), montant numeric not null, port numeric,
   offre_possible boolean not null default false, nb_offres int not null, date_fin timestamptz,
   statut text not null default 'suivie' check (statut in ('suivie', 'vendue', 'invendue', 'perdue', 'ecartee', 'ignoree')),
-  url text not null, image_url text, vu_le timestamptz not null default now(), created_at timestamptz not null default now()
+  url text not null, image_url text, photos text[], vu_le timestamptz not null default now(), created_at timestamptz not null default now()
 );
 comment on column public.ebay_ventes.offre_possible is 'le vendeur acceptait les offres : le prix payé peut être inférieur à montant';
 comment on column public.ebay_ventes.date_fin is 'achat immédiat : moment de la détection si eBay ne donne pas la date, à un passage près';
@@ -40,6 +40,9 @@ create policy "administrateur : corriger une vente" on public.ebay_ventes for up
   with check (statut in ('vendue', 'ignoree') and ((select auth.jwt()) -> 'app_metadata' -> 'admin') = 'true'::jsonb);
 
 -- Une annonce terminée ne change plus : un passage ne peut écraser ni un résultat ni une correction.
-create function public.ebay_garder_resultat() returns trigger language plpgsql set search_path = '' as $$ begin return null; end $$;
+create function public.ebay_garder_resultat() returns trigger language plpgsql set search_path = '' as $$ begin
+  if old.photos is null and new.photos is not null then old.photos := new.photos; return old; end if; -- seules des photos manquantes s'ajoutent après coup
+  return null;
+end $$;
 create trigger garder_resultat before update on public.ebay_ventes for each row
   when (old.statut <> 'suivie' and current_user = 'service_role') execute function public.ebay_garder_resultat();
