@@ -1,0 +1,17 @@
+name: Rattrapage eBay (temporaire)
+on:
+  push:
+    branches: [claude/serene-feynman-cuukx3]
+    paths: [rattrapage.py]
+concurrency: ventes-ebay
+jobs:
+  rattrapage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 rattrapage.py
+        env:
+          EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
+          EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
