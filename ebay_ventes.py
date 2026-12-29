@@ -210,9 +210,7 @@ def main():
     lignes = collecte(tok, bilan) if complet else {}
     if not cle:
         return print("\n".join(f'{l["montant"]:.2f}€ {l["serie"]} {l["carte_id"]} {l["carte"]} | {l["titre"]}' for l in lignes.values()))
-    # une annonce vendue reste parfois quelques heures dans la recherche : ne pas écraser son résultat
-    finies = {x["id"] for x in tout(f"select=id&statut=neq.suivie&vu_le=gte.{iso(now - timedelta(days=7))}")}
-    envoyer([l for i, l in lignes.items() if i not in finies])
+    envoyer(list(lignes.values()))  # la base refuse d'écraser une annonce déjà terminée ou corrigée à la main
     # à relire : enchères finies, achats immédiats sortis de la recherche
     colonnes = "select=*&statut=eq.suivie"
     a_relire = tout(f"{colonnes}&type_vente=eq.ENCHERE&date_fin=lt.{iso(now)}")

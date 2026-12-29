@@ -57,6 +57,18 @@ img{object-fit:contain;display:block}
 #suivi table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:8px}#suivi th,#suivi td{text-align:right;padding:9px 0;border-top:1px solid var(--trait)}
 #suivi th{color:var(--doux);font-size:14px;font-weight:600;border:0}#suivi :is(th,td):first-child{text-align:left}
 #suivi .alerte{background:light-dark(#fff3c4,#4a3a05);border-color:light-dark(#d9a400,#8a6d10)}
+#ventes li{position:relative}#ventes li:has(button) a{padding-right:52px}#ventes li button{position:absolute;right:2px;top:50%;translate:0 -50%;width:48px;height:48px;border:0;background:none;font-size:22px}
+.annonce{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+dialog{color:inherit;background:var(--bloc);border:0;border-radius:22px 22px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));width:100%;max-width:520px;margin:auto auto 0}
+dialog::backdrop{background:#0b1024b3}@media(min-width:600px){dialog{margin:auto;border-radius:22px}}
+dialog h2{margin:0 0 4px}dialog p{margin:0 0 14px;overflow-wrap:anywhere}dialog button{min-height:48px;border-radius:12px;border:1px solid var(--trait);background:none;font-weight:600;width:100%}
+dialog .choix{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 16px}dialog [aria-pressed=true]{background:var(--action);border-color:var(--action);color:var(--sur-action)}
+dialog .danger{color:light-dark(#b3261e,#ff9d94);border-color:currentColor;margin-bottom:8px}#connexion{background:var(--bloc);border:1px solid var(--trait);border-radius:22px;padding:20px 16px;margin:20px auto;max-width:440px}#connexion h2{margin:0 0 4px;font-size:20px}#connexion p{margin:0 0 14px}#connexion .erreur{color:light-dark(#b3261e,#ff9d94)}
+#connexion button{width:100%;height:50px;border:0;border-radius:12px;background:var(--action);color:var(--sur-action);font-weight:700}
+#connexion label{display:grid;gap:4px;margin-bottom:12px;font-size:14px;color:var(--doux)}#connexion input{width:100%;height:48px;border:1px solid var(--trait);border-radius:12px;background:var(--fond);padding:0 12px;font-size:16px;color:var(--texte)}
+#avis{position:fixed;inset:auto 16px calc(16px + env(safe-area-inset-bottom));max-width:488px;margin:auto;z-index:2;background:var(--nuit);color:#fff;border:1px solid #ffffff40;border-radius:14px;padding:6px 6px 6px 16px;display:flex;justify-content:space-between;align-items:center;min-height:56px}
+#avis button{border:0;background:none;color:var(--jaune);font-weight:700;min-height:44px;padding:0 14px}
+#compte{border:0;background:none;color:var(--action);font-weight:600;min-height:44px;padding:0}
 .plus{width:100%;min-height:50px;border:1px solid var(--trait);border-radius:14px;background:var(--bloc);font-weight:700;margin-top:12px}
 #fiche .plus{background:#ffffff1f;border:0}
 footer{margin-top:36px;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
@@ -88,6 +100,13 @@ pre{font:13px/1.5 ui-monospace,monospace;background:var(--bloc);border:1px solid
 
 <main class="large">
 <section id="suivi" hidden></section>
+<form id="connexion" hidden>
+  <h2>Connexion</h2><p class="doux">Les ventes eBay sont privées. Une seule connexion suffit, cet appareil reste connecté.</p>
+  <label>E-mail<input name="email" type="email" autocomplete="username" required></label>
+  <label>Mot de passe<input name="password" type="password" autocomplete="current-password" required></label>
+  <p class="erreur" role="alert" hidden></p>
+  <button>Se connecter</button>
+</form>
 <div id="recherches">
 <section id="choix" hidden><h2>Quelle carte ?</h2><div class="cartes" id="cartes"></div></section>
 <section id="fiche" hidden aria-label="Prix de la carte"></section>
@@ -97,11 +116,14 @@ pre{font:13px/1.5 ui-monospace,monospace;background:var(--bloc);border:1px solid
 <button type="button" class="plus" id="suite" hidden>Voir plus</button>
 </div>
 <footer><p class="doux" id="intro"></p>
-<details><summary>API</summary>
+<button type="button" id="compte"></button>
+<details id="api"><summary>API</summary>
 <p>Lecture libre, au format JSON, avec la clé publique ci-dessous. Cette requête correspond aux filtres affichés, 1 000 lignes maximum par appel :</p>
 <pre id="exemple"></pre>
 <p><a href="api.html">Documentation interactive</a> · <a href="https://github.com/clemtoon/pokemon-prices#api-publique">README</a></p></details></footer>
 </main>
+<div id="avis" role="status" hidden></div>
+<dialog id="correction" aria-labelledby="titre-correction"></dialog>
 
 <script>
 const API = "https://kgxxqzmpqseaukqybikt.supabase.co/rest/v1/";
@@ -164,7 +186,8 @@ function requete() {
   return q;
 }
 async function lire(chemin, entetes) {
-  const r = await fetch(API + chemin, {headers: {apikey: CLE, ...entetes}});
+  const prive = chemin.startsWith("ebay_");
+  const r = await fetch(API + chemin, {headers: {apikey: CLE, ...prive && {Authorization: "Bearer " + await jeton()}, ...entetes}});
   if (!r.ok) throw new Error("erreur " + r.status);
   return r;
 }
@@ -174,8 +197,12 @@ function vente(v) {
   a.href = v.url; a.target = "_blank"; a.rel = "noopener";
   infos.append(el("b", v.carte), el("small", [v.serie, v.carte_id, v.edition].filter(Boolean).join(" · ")), el("span", notation(v), "note"));
   prix.append(el("b", euros(v.montant)), el("small", jour(v[source.date])));
+  if (source === SOURCES.ebay) {
+    infos.append(el("small", v.titre, "annonce"));
+    const b = el("button", "⋯"); b.type = "button"; b.setAttribute("aria-label", "Corriger la vente " + v.carte); b.onclick = () => corriger(v); li.append(b);
+  }
   if (v.offre_possible && !v.nb_offres) prix.append(el("small", "prix max"));
-  a.append(image(v.image_url), infos, prix); li.append(a);
+  a.append(image(v.image_url), infos, prix); li.prepend(a);
   return li;
 }
 function dessinerChoix() {
@@ -276,6 +303,73 @@ async function remplirListes() {
       form[v.champ].add(new Option(ETATS[v.valeur] ?? TYPES[v.valeur] ?? v.valeur, v.valeur));
   } catch { /* afficher() signale déjà la panne */ }
 }
+// Lecture et corrections eBay : c'est la base qui vérifie le compte administrateur
+const AUTH = API.replace("rest/v1/", "auth/v1/token?grant_type=");
+let session = JSON.parse(localStorage.getItem("session") ?? "null"), minuterie;
+function garder(s) {
+  session = s;
+  s ? localStorage.setItem("session", JSON.stringify(s)) : localStorage.removeItem("session");
+}
+async function authentifier(type, corps) {
+  const r = await fetch(AUTH + type, {method: "POST", headers: {apikey: CLE, "Content-Type": "application/json"}, body: JSON.stringify(corps)});
+  if (!r.ok) throw Object.assign(new Error(r.status === 400 ? "E-mail ou mot de passe incorrect." : `Connexion impossible (erreur ${r.status}).`), {refus: r.status < 500 && r.status !== 429});
+  const s = await r.json();
+  if (s.user?.app_metadata?.admin !== true) throw Object.assign(new Error("Ce compte n'est pas administrateur."), {refus: true});
+  garder({jeton: s.access_token, renouveler: s.refresh_token, fin: Date.now() + (s.expires_in - 60) * 1000});
+}
+let renouvellement; // un seul à la fois : Supabase change le jeton de renouvellement à chaque usage
+async function jeton() {
+  if (Date.now() > session.fin) {
+    renouvellement ??= authentifier("refresh_token", {refresh_token: session.renouveler}).finally(() => renouvellement = null);
+    try { await renouvellement; }
+    catch (e) { if (e.refus) { garder(null); choisir(onglet); throw new Error("session expirée"); } throw e; }
+  }
+  return session.jeton;
+}
+async function modifier(v, champs) {
+  const acces = await jeton();
+  const r = await fetch(`${API}ebay_ventes?id=eq.${encodeURIComponent(v.id)}&select=id`, {method: "PATCH", body: JSON.stringify(champs),
+    headers: {apikey: CLE, Authorization: "Bearer " + acces, "Content-Type": "application/json", Prefer: "return=representation"}});
+  if (!r.ok || !(await r.json()).length) throw new Error(`La correction n'a pas été enregistrée (${r.ok ? "refusée" : "erreur " + r.status}).`);
+}
+function avis(texte, annuler) {
+  clearTimeout(minuterie);
+  $("avis").replaceChildren(el("span", texte));
+  if (annuler) { const b = el("button", "Annuler"); b.type = "button"; b.onclick = annuler; $("avis").append(b); }
+  $("avis").hidden = false; minuterie = setTimeout(() => $("avis").hidden = true, 8000);
+}
+function corriger(v) {
+  const d = $("correction"), avant = {etat: v.etat, etat_source: v.etat_source, statut: "vendue"}, choix = el("div", null, "choix"), titre = el("h2", `${v.carte}, ${euros(v.montant)}`);
+  const appliquer = async (champs, texte) => {
+    d.close();
+    try {
+      await modifier(v, champs);
+      avis(texte, async () => { try { await modifier(v, avant); avis("Correction annulée"); afficher(); } catch (e) { avis(e.message); } });
+      afficher();
+    } catch (e) { avis(e.message); }
+  };
+  titre.id = "titre-correction";
+  for (const [code, nom] of [...Object.entries(ETATS), [null, "Inconnu"]]) {
+    const b = el("button", nom); b.type = "button"; b.setAttribute("aria-pressed", v.etat === code);
+    b.onclick = () => appliquer({etat: code, etat_source: "manuel"}, `État : ${nom}`); choix.append(b);
+  }
+  const ignorer = el("button", "Ignorer cette vente", "danger"), fermer = el("button", "Fermer"); ignorer.type = fermer.type = "button";
+  ignorer.onclick = () => appliquer({statut: "ignoree"}, "Vente ignorée"); fermer.onclick = () => d.close();
+  // une carte gradée est classée par sa note, pas par son état
+  d.replaceChildren(titre, el("p", v.titre, "doux"), ...(v.societe_gradation ? [] : [el("b", "État de la carte"), choix]), ignorer, fermer);
+  d.showModal();
+}
+for (const d of document.querySelectorAll("dialog")) d.addEventListener("click", e => { if (e.target === d) d.close(); });
+$("compte").textContent = "Se déconnecter";
+$("compte").onclick = () => { garder(null); choisir(onglet); };
+$("connexion").onsubmit = async e => {
+  e.preventDefault();
+  const f = e.target, erreur = f.querySelector(".erreur"), b = f.querySelector("button");
+  b.disabled = true; erreur.hidden = true;
+  try { await authentifier("password", {email: f.email.value, password: f.password.value}); f.reset(); choisir(onglet); }
+  catch (x) { erreur.textContent = x.message; erreur.hidden = false; }
+  b.disabled = false;
+};
 const relancer = () => { clearTimeout(attente); attente = setTimeout(afficher, 250); };
 function ouvrir(c) { carte = c; history.pushState(c, ""); afficher(); scrollTo(0, 0); }
 addEventListener("popstate", e => { carte = e.state; afficher(); }); // le bouton retour du téléphone referme la fiche
@@ -311,18 +405,20 @@ async function suivre() {
     $("suivi").replaceChildren(...blocs);
   } catch (e) { $("suivi").replaceChildren(el("p", `Impossible de charger le suivi (${e.message}). Rechargez la page.`)); }
 }
+let onglet;
 function choisir(nom) {
-  const suivi = nom === "suivi";
-  $("suivi").hidden = !suivi;
-  for (const e of [$("recherches"), $("recherche"), document.querySelector(".pilules"), document.querySelector("footer")]) e.hidden = suivi;
-  if (suivi) {
-    document.querySelectorAll("[data-source]").forEach(b => b.setAttribute("aria-pressed", b.dataset.source === nom));
-    scrollTo(0, 0);
-    return suivre();
-  }
+  onglet = nom;
+  const suivi = nom === "suivi", ferme = nom !== "gcc" && !session;
+  document.querySelectorAll("[data-source]").forEach(b => b.setAttribute("aria-pressed", b.dataset.source === nom));
+  $("connexion").hidden = !ferme; $("suivi").hidden = !suivi || ferme; $("compte").hidden = !session; $("api").hidden = nom !== "gcc";
+  for (const e of [$("recherches"), $("recherche"), document.querySelector(".pilules")]) e.hidden = suivi || ferme;
+  document.querySelector("footer").hidden = ferme;
+  $("intro").hidden = suivi;
+  appel++; // oublie une recherche en cours sur l'onglet précédent
+  if (ferme) return;
+  if (suivi) { scrollTo(0, 0); suivre(); return; }
   source = SOURCES[nom];
   $("intro").textContent = source.intro;
-  document.querySelectorAll("[data-source]").forEach(b => b.setAttribute("aria-pressed", b.dataset.source === nom));
   document.querySelector(".pilules").scrollLeft = 0;
   remplirListes(); afficher();
 }
