@@ -72,9 +72,9 @@ nav img{background:none;border-radius:0;filter:brightness(0);opacity:.42;transit
 .tampon{display:inline-block;width:27px;height:20px;fill:currentColor;stroke:none;vertical-align:-5px;color:var(--encre)}
 #rapides .tampon{width:43px;height:32px;color:inherit;vertical-align:middle}
 /* Édition et état (ou note) : en un geste */
-#rapides{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding-block:4px 6px}#etats{display:flex;gap:5px}.sous{display:flex;justify-content:space-between;align-items:center}
-#rapides button{flex:1 1 0;min-height:44px;border-radius:9px;font-size:14px;font-weight:700}#rapides .effacer{flex:none;padding:0 4px;font-size:15px;color:var(--lien)}
-.ed1{display:grid;place-items:center;width:92px;height:44px;border-radius:99px;background:var(--voile);color:var(--doux-ciel);cursor:pointer}
+#rapides{display:flex;gap:8px;padding-block:4px 6px}#etats,.reglette{flex:1;min-width:0}#etats{display:flex;gap:5px}
+#rapides button{flex:1 1 0;min-height:44px;border-radius:9px;font-size:14px;font-weight:700}
+.ed1{display:grid;place-items:center;flex:none;width:60px;min-height:44px;border-radius:22px;background:var(--voile);color:var(--doux-ciel);cursor:pointer}
 .ed1 input{position:absolute;opacity:0;pointer-events:none}.ed1:has(:checked){background:var(--accent);color:var(--sur)}.ed1:has(:checked) .tampon{animation:tamponner .38s var(--glisse)}@keyframes tamponner{0%{scale:1.9;rotate:-14deg;opacity:0}55%{scale:.86;rotate:3deg;opacity:1}}.ed1:has(:focus-visible){outline:3px solid var(--lien);outline-offset:2px}
 #rapides .etat-carte{color:#fff!important;font-weight:800;background:var(--etat)!important}
 #etats:has([aria-pressed=true]) [aria-pressed=false]{opacity:.45}#rapides .etat-carte[aria-pressed=true]{box-shadow:0 0 0 2px var(--fond),0 0 0 4px var(--encre)}
@@ -86,10 +86,10 @@ nav img{background:none;border-radius:0;filter:brightness(0);opacity:.42;transit
 .reglette input::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:28px;height:28px;border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 1px 5px #0005;cursor:grab}
 .reglette input::-moz-range-thumb{pointer-events:auto;box-sizing:border-box;width:28px;height:28px;border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 1px 5px #0005;cursor:grab}
 .reglette input::-webkit-slider-thumb{transition:scale .3s var(--rebond)}.reglette input:active::-webkit-slider-thumb{scale:1.2}.reglette input:focus-visible::-webkit-slider-thumb{outline:3px solid var(--lien);outline-offset:2px}.reglette input:focus-visible::-moz-range-thumb{outline:3px solid var(--lien);outline-offset:2px}
-.reglette .echelle{display:flex;justify-content:space-between}#rapides .echelle button{flex:0 1 28px;min-height:32px;color:var(--doux-ciel)}#rapides .echelle button[aria-pressed=true]{color:var(--encre);font-weight:800}#rapides .echelle button[aria-pressed=false]{opacity:.6}
+.reglette .echelle{display:flex;margin-inline:calc(14px - (100% - 28px)/18)}#rapides .echelle button{min-height:32px;color:var(--doux-ciel)}#rapides .echelle button[aria-pressed=true]{color:var(--encre);font-weight:800}#rapides .echelle button[aria-pressed=false]{opacity:.6}
 /* états aux couleurs proches de celles de Cardmarket */
 .etat-carte{--etat:var(--doux);justify-self:start;border-radius:6px;padding:1px 7px;font-size:13px;font-weight:800;color:#fff;background:var(--etat)}
-.MT{--etat:#0d7490}.NM{--etat:#1c7a42}.EX{--etat:#5a7318}.TBE{--etat:#786a00}.GD{--etat:#946100}.LP{--etat:#b34f00}.PL{--etat:#c2375c}.PO{--etat:#9c1629}
+.NM{--etat:#1c7a42}.EX{--etat:#5a7318}.GD{--etat:#946100}.LP{--etat:#b34f00}.PL{--etat:#c2375c}.PO{--etat:#9c1629}
 .note{justify-self:start;border-radius:6px;padding:1px 7px;font-size:13px;font-weight:800;background:var(--creux)}
 
 img{object-fit:contain;display:block;background:var(--creux);border-radius:7px}img.holo{padding:3px;background:var(--holo)}
@@ -107,7 +107,7 @@ img{object-fit:contain;display:block;background:var(--creux);border-radius:7px}i
 .notes button:disabled{cursor:default;opacity:1}.notes b:nth-child(2){text-align:right;font-variant-numeric:tabular-nums}.notes small:nth-child(4){text-align:right}
 .mediane{animation:poser .4s var(--rebond)}@keyframes poser{from{scale:.8;opacity:0}}.notes i{transform-origin:left;animation:pousser .5s var(--glisse)}@keyframes pousser{from{scale:0 1}}
 .notes i{grid-column:1/-1;height:5px;border-radius:99px;background:var(--lien);opacity:.55;margin-top:4px}
-.titre{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:16px 0 12px}.titre select{height:44px;border:0;background:none;color:var(--lien);font-size:15px;font-weight:700}
+.titre{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:16px 0 12px}.titre>div{min-width:0}.titre select{flex:none;height:44px;border:0;background:none;color:var(--lien);font-size:15px;font-weight:700}
 #ventes{display:grid;gap:0 24px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));list-style:none;margin:0;padding:0}
 #ventes li{position:relative;border-top:1.5px solid var(--trait)}
 #ventes a{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:4px 14px;align-items:start;align-content:start;padding:14px 0;color:inherit;text-decoration:none;height:100%}
@@ -117,6 +117,7 @@ img{object-fit:contain;display:block;background:var(--creux);border-radius:7px}i
 #ventes li:has(button) .annonce{margin-right:40px}#ventes li button{position:absolute;right:-8px;bottom:8px;width:44px;height:48px;font-size:22px;color:var(--doux)}
 .annonce{grid-column:2/-1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .plus{width:100%;margin-top:16px}
+.lien{position:relative;color:var(--lien);font-size:14px;font-weight:700}#resume{margin-right:6px}.lien::after{content:"";position:absolute;inset:-13px -10px}
 
 /* Feuilles qui montent du bas de l'écran */
 dialog{border:0;color:inherit;background:var(--fond);border-radius:22px 22px 0 0;padding:22px 20px calc(16px + env(safe-area-inset-bottom));width:100%;max-width:34rem;margin:auto auto 0}
@@ -158,11 +159,11 @@ footer{margin-top:36px}
 summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--lien);font-weight:700}
 pre{font:13px/1.5 ui-monospace,monospace;background:var(--creux);border-radius:12px;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere}
 
-@media(max-width:359px){#rapides button{font-size:13px}#etats{gap:3px}.haut h2{font-size:17px}#ventes a{grid-template-columns:52px minmax(0,1fr) auto;column-gap:10px}#ventes img{width:52px;height:73px}#regler{padding:0 14px}}
+@media(max-width:359px){#rapides button{font-size:13px}#rapides{gap:6px}#etats{gap:3px}.ed1{width:50px}.haut h2{font-size:17px}#ventes a{grid-template-columns:52px minmax(0,1fr) auto;column-gap:10px}#ventes img{width:52px;height:73px}#regler{padding:0 14px}}
 @media(min-width:700px){:root{--nav:0px}header{top:0}header .large{grid-template-columns:auto 1fr auto auto auto;column-gap:14px}
   .recherche{grid-area:1/2}#regler{grid-area:1/3}header .rond{grid-area:1/5}
   nav{position:relative;left:0;translate:none;bottom:0;width:190px;box-shadow:none;grid-area:1/4}
-  #rapides{grid-template-columns:1fr auto;align-items:center}.sous{gap:16px}.mediane{font-size:40px}}
+  #rapides{gap:16px}.mediane{font-size:40px}}
 @media(prefers-reduced-motion:reduce){*,::backdrop{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -177,8 +178,8 @@ pre{font:13px/1.5 ui-monospace,monospace;background:var(--creux);border-radius:1
   <button type="button" id="regler" class="plein" aria-haspopup="dialog">Filtres</button>
   <nav aria-label="Source des ventes"><button type="button" data-source="ebay"><img src="ebay.svg" alt="eBay" width="60" height="24"></button><button type="button" data-source="gcc"><img src="gcc.svg" alt="GCC" width="60" height="20"></button></nav>
 </div></header>
-<div class="large" id="rapides"><div id="etats" role="group" aria-label="État, plusieurs choix possibles"></div><select name="etat" multiple hidden></select>
-  <div class="sous"><label class="ed1" title="Édition 1"><input type="checkbox" name="edition" value="Edition 1" aria-label="Édition 1"><svg class="tampon" aria-hidden="true"><use href="#tampon"/></svg></label><button type="button" class="effacer" hidden>Effacer</button></div></div>
+<div class="large" id="rapides"><label class="ed1" title="Édition 1"><input type="checkbox" name="edition" value="Edition 1" aria-label="Édition 1"><svg class="tampon" aria-hidden="true"><use href="#tampon"/></svg></label>
+  <div id="etats" role="group" aria-label="État, plusieurs choix possibles"></div><select name="etat" multiple hidden></select></div>
 <dialog id="reglages" aria-labelledby="titre-reglages">
   <h2 id="titre-reglages" tabindex="-1" autofocus>Filtres</h2>
   <div class="champs">
@@ -207,7 +208,7 @@ pre{font:13px/1.5 ui-monospace,monospace;background:var(--creux);border-radius:1
 <div id="recherches">
 <section id="choix" hidden><h2>Quelle carte ?</h2><div class="cartes" id="cartes"></div><button type="button" class="leger plus" id="toutes" hidden></button></section>
 <section id="fiche" hidden aria-label="Prix de la carte"></section>
-<div class="titre"><div><h2 id="etat" role="status"></h2><small id="resume"></small></div>
+<div class="titre"><div><h2 id="etat" role="status"></h2><small id="resume"></small> <button type="button" class="effacer lien" hidden>Effacer</button></div>
   <select id="tri" aria-label="Trier les ventes"><option value="date.desc">Plus récentes</option><option value="montant.desc">Plus chères</option><option value="montant.asc">Moins chères</option></select></div>
 <ul id="ventes"></ul>
 <button type="button" class="leger plus" id="suite" hidden>Voir plus</button>
@@ -226,13 +227,14 @@ pre{font:13px/1.5 ui-monospace,monospace;background:var(--creux);border-radius:1
 <script>
 const API = "https://kgxxqzmpqseaukqybikt.supabase.co/rest/v1/";
 const CLE = "sb_publishable_MCrPiyRtaoLVGOaCpLfQWQ_2EeBnpuU"; // clé publique : la base n'autorise que la lecture
-const ETATS = {MT: "Mint", NM: "Near mint", EX: "Excellent", TBE: "Très bon état", GD: "Bon", LP: "Light played", PL: "Played", PO: "Mauvais"}, TYPES = {ENCHERE: "Enchères", DIRECT: "Achat immédiat"}, libelle = v => ETATS[v] ?? TYPES[v] ?? v.replace(/^Edition/, "Édition");
+const REGROUPES = {MT: "NM", TBE: "EX"}; // la base garde l'état d'origine
+const ETATS = {NM: "Near mint", EX: "Excellent", GD: "Bon", LP: "Light played", PL: "Played", PO: "Mauvais"}, TYPES = {ENCHERE: "Enchères", DIRECT: "Achat immédiat"}, libelle = v => ETATS[v] ?? TYPES[v] ?? v.replace(/^Edition/, "Édition");
 // rapide : filtre proposé en un geste sous la recherche, avec l'édition
 const SOURCES = {
   gcc: {nom: "GCC", table: "gcc_ventes", champs: "id,carte,carte_id,serie,edition,langue,note,societe_gradation,rarete,montant,date_vente,url,image_url,type_vente,nb_offres,num_certificat", date: "date_vente", listes: ["societe_gradation", "note", "serie"], langue: true, rapide: "note",
     intro: "Ventes conclues sur Graded Card Center : cartes gradées Wizards (FR, EN, JP) et Original Era japonais. Mise à jour chaque nuit."},
   ebay: {nom: "eBay", table: "ebay_ventes", champs: "*", date: "date_fin", listes: ["type_vente", "societe_gradation", "note", "serie"], fixe: {statut: "eq.vendue"}, rapide: "etat",
-    intro: "Ventes réussies sur eBay.fr, enchères et achats immédiats : Wizards FR, gradées ou non, prix hors port. L'état vient du titre ou de la description, sinon de la fiche du vendeur. « max » : le vendeur acceptait les offres, le prix payé peut être plus bas. Mise à jour deux fois par jour."},
+    intro: "Ventes réussies sur eBay.fr, enchères et achats immédiats : Wizards FR, gradées ou non, prix hors port. L'état vient du titre ou de la description, sinon de la fiche du vendeur ; Mint compte en Near mint, Très bon état en Excellent. « max » : le vendeur acceptait les offres, le prix payé peut être plus bas. Mise à jour deux fois par jour."},
 };
 // les photos eBay sont enregistrées en 1600 px : bien trop lourd pour une vignette
 const taille = (url, px) => url?.replace(/\/s-l\d+\./, `/s-l${px}.`).replace(/\/width=\d+,/, `/width=${px},`);
@@ -278,13 +280,13 @@ function grouper(l, cle) {
 }
 const notation = v => [v.societe_gradation, v.note].filter(Boolean).join(" ") || ETATS[v.etat] || "État inconnu";
 // GCC laisse parfois la note devant le nom (« PSA 7 Feunard Holo »), « Holo Holo », ou « — » comme numéro
-const propre = v => ({...v, carte: v.carte?.replace(/^[A-Z]{2,3} (?:Grade )?(?:A|\d+(?:\.5)?) (?=.)/, "").replace(/\+/g, " ").replace(/( Holo)+\b/g, " Holo").trim(), carte_id: v.carte_id === "—" ? null : v.carte_id});
+const propre = v => ({...v, etat: REGROUPES[v.etat] ?? v.etat, etat_origine: v.etat, carte: v.carte?.replace(/^[A-Z]{2,3} (?:Grade )?(?:A|\d+(?:\.5)?) (?=.)/, "").replace(/\+/g, " ").replace(/( Holo)+\b/g, " Holo").trim(), carte_id: v.carte_id === "—" ? null : v.carte_id});
 const refCarte = v => v.serie + "|" + v.carte_id;
 
 // Lien Cardmarket filtré, repris de prix_wizard : cardmarket.json donne le chemin de chaque carte (id TCGdex), relevé car il ne se devine pas
 const SETS = {"Set de base": "base1", "Base Set": "base1", Jungle: "base2", Fossile: "base3", Fossil: "base3", "Team Rocket": "base5", "Neo Genesis": "neo1", "Neo Discovery": "neo2",
   "Neo Revelation": "neo3", "Neo Destiny": "neo4", "Promo Black Star Wizards": "basep", Promo: "basep", Expedition: "ecard1", Aquapolis: "ecard2"};
-const LANGUES = {English: 1, French: 2, Japanese: 7}, ETAT_MIN = {MT: 1, NM: 2, EX: 3, TBE: 4, GD: 4, LP: 5, PL: 6, PO: 7}; // TBE n'existe pas sur Cardmarket : Good minimum
+const LANGUES = {English: 1, French: 2, Japanese: 7}, ETAT_MIN = {NM: 2, EX: 3, GD: 4, LP: 5, PL: 6, PO: 7};
 const numero = v => v.carte_id?.split("/")[0].replace(/^(H?)0+/, "$1");
 function scans(v) { // image officielle TCGdex ; les séries japonaises ont une autre numérotation
   const set = SETS[v.serie], langues = v.langue === "English" ? ["en", "fr"] : ["fr", "en"];
@@ -327,7 +329,7 @@ function requete(s = source) {
     const notes = []; for (let n = bas - .5; n <= haut + .5; n += .5) notes.push(n);
     q.append("note", `in.(${notes}${haut === 10 ? ',"10+"' : ""})`);
   }
-  if (s.rapide === "etat" && f.etat) q.append("etat", `in.(${etats()})`);
+  if (s.rapide === "etat" && f.etat) q.append("etat", `in.(${etats().flatMap(e => [e, ...Object.keys(REGROUPES).filter(k => REGROUPES[k] === e)])})`);
   for (const c of s.listes) if (f[c]) q.append(c, "eq." + f[c]);
   if (f.edition) q.append("edition", 'in.("Edition 1","1st Edition")'); // GCC nomme autrement les cartes anglaises
   if (f.min) q.append("montant", "gte." + f.min);
@@ -504,7 +506,7 @@ function montrerFiltres() {
   $("resume").replaceChildren(...suite(resume));
   $("regler").replaceChildren("Filtres", ...actifs.length ? [el("span", actifs.length)] : []);
   for (const b of $("etats").children) b.setAttribute("aria-pressed", choisis.includes(b.value));
-  document.querySelector(".sous .effacer").hidden = !(actifs.length || form.edition.checked || (source.rapide === "etat" ? choisis.length : bas > 1 || haut < 10));
+  document.querySelector(".lien").hidden = !(actifs.length || form.edition.checked || (source.rapide === "etat" ? choisis.length : bas > 1 || haut < 10));
 }
 for (const [code, nom] of Object.entries(ETATS)) {
   const b = el("button", code, "etat-carte " + code), o = new Option(nom, code); b.type = "button"; b.value = code; b.title = nom; b.setAttribute("aria-label", nom);
@@ -622,7 +624,7 @@ function avis(texte, annuler) {
   $("avis").hidden = false; minuterie = setTimeout(() => $("avis").hidden = true, 8000);
 }
 function corriger(v) {
-  const d = $("correction"), avant = {etat: v.etat, etat_source: v.etat_source, statut: "vendue"}, choix = el("div", null, "choix"), titre = el("h2", `${v.carte}, ${euros(v.montant)}`);
+  const d = $("correction"), avant = {etat: v.etat_origine, etat_source: v.etat_source, statut: "vendue"}, choix = el("div", null, "choix"), titre = el("h2", `${v.carte}, ${euros(v.montant)}`);
   const appliquer = async (champs, texte) => {
     d.close();
     try {
