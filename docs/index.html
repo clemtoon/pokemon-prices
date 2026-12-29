@@ -87,9 +87,9 @@ nav [aria-pressed=true] span{opacity:1;box-shadow:0 0 0 2px var(--fond),0 0 0 4.
 .note{justify-self:start;border-radius:6px;padding:1px 7px;font-size:13px;font-weight:800;background:var(--creux)}
 
 img{object-fit:contain;display:block;background:var(--creux);border-radius:7px}img.holo{padding:3px;background:var(--holo)}
-#choix{margin-top:14px}.cartes{display:grid;gap:18px 12px;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));margin-top:12px}
-.cartes button{text-align:left;display:grid;align-content:start}.cartes img{width:100%;aspect-ratio:63/88;margin-bottom:8px}
-.cartes b{font-size:15px;overflow-wrap:anywhere;line-height:1.2}.cartes small{font-size:13px;line-height:1.3}
+#choix{margin-top:14px}.cartes{display:grid;gap:0 12px;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));margin-top:12px}
+.cartes button{text-align:left;display:grid;align-content:start;padding-bottom:18px;grid-row:span 5;grid-template-rows:subgrid}.cartes img{width:100%;aspect-ratio:63/88;margin-bottom:8px}
+.cartes b{font-size:15px;overflow-wrap:anywhere;line-height:1.2}.cartes small{font-size:13px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #fiche{position:relative;padding:14px 0 6px}
 .haut{display:flex;gap:16px;align-items:flex-start}.haut>img{width:104px;height:145px;flex:none}.haut div{flex:1;min-width:0;display:grid;justify-items:start;gap:4px}
 .haut h2{font-size:20px;overflow-wrap:anywhere}.haut:has(#fermer) h2{padding-right:50px}#fermer{position:absolute;right:0;top:8px;font-size:18px}
@@ -102,10 +102,11 @@ img{object-fit:contain;display:block;background:var(--creux);border-radius:7px}i
 .titre{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:16px 0 12px}.titre select{height:44px;border:0;background:none;color:var(--lien);font-size:15px;font-weight:700}
 #ventes{display:grid;gap:0 24px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));list-style:none;margin:0;padding:0}
 #ventes li{position:relative;border-top:1.5px solid var(--trait)}
-#ventes a{display:grid;grid-template-columns:64px 1fr auto;gap:4px 14px;align-items:start;align-content:start;padding:14px 0;color:inherit;text-decoration:none;height:100%}
-#ventes img{width:64px;height:90px}#ventes a:has(.annonce) img{grid-row:span 2}#ventes div{min-width:0;display:grid;gap:3px}#ventes b{font-weight:750;overflow-wrap:anywhere;line-height:1.2}
-#ventes .prix{justify-items:end;text-align:right}#ventes .etiquette{font-size:15px;margin-bottom:3px}
-#ventes li:has(button) a{padding-right:40px}#ventes li button{position:absolute;right:-8px;top:50%;translate:0 -50%;width:44px;height:48px;font-size:22px;color:var(--doux)}
+#ventes a{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:4px 14px;align-items:start;align-content:start;padding:14px 0;color:inherit;text-decoration:none;height:100%}
+#ventes img{width:64px;height:90px}#ventes a:has(.annonce) img{grid-row:span 2}#ventes div{min-width:0;display:grid;gap:3px}#ventes a>div:not(.prix){grid-template-columns:minmax(0,1fr)}#ventes b{font-weight:750;overflow-wrap:anywhere;line-height:1.2}#ventes div>b:not(.etiquette){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#ventes :is(.precis,.marques){display:flex;align-items:center;gap:4px;white-space:nowrap}#ventes .marques{gap:7px;min-height:22px}:is(.precis>span,.marques>:not(svg)){overflow:hidden;text-overflow:ellipsis}.precis i{flex:none;font-style:normal}.marques :is(svg,span){flex:none}.precis+.marques{width:max-content}
+#ventes .prix{justify-items:end;text-align:right;white-space:nowrap}#ventes .etiquette{font-size:15px;margin-bottom:3px}
+#ventes li:has(button) .annonce{margin-right:40px}#ventes li button{position:absolute;right:-8px;bottom:8px;width:44px;height:48px;font-size:22px;color:var(--doux)}
 .annonce{grid-column:2/-1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .plus{width:100%;margin-top:16px}
 
@@ -135,7 +136,7 @@ footer{margin-top:36px}
 summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--lien);font-weight:700}
 pre{font:13px/1.5 ui-monospace,monospace;background:var(--creux);border-radius:12px;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere}
 
-@media(max-width:359px){#rapides button{font-size:13px}#rapide{gap:3px}#regler{padding:0 14px}}
+@media(max-width:359px){#rapides button{font-size:13px}#rapide{gap:3px}.haut h2{font-size:17px}#ventes a{grid-template-columns:52px minmax(0,1fr) auto;column-gap:10px}#ventes img{width:52px;height:73px}#regler{padding:0 14px}}
 @media(min-width:700px){:root{--nav:0px}header{top:0}header .large{grid-template-columns:auto 1fr auto auto auto;column-gap:14px}
   .recherche{grid-area:1/2}#regler{grid-area:1/3}header .rond{grid-area:1/5}
   nav{position:static;height:auto;border:0;padding:0;background:none;grid-area:1/4}nav button{padding:0 4px}nav span{width:92px}
@@ -215,7 +216,9 @@ const DEFAUTS = {langue: "French", mois: "12"};
 const LISTES = ["etat", "type_vente", "societe_gradation", "note", "serie"];
 const MAX = 1000, PAS = 30; // MAX : limite de lignes par appel de l'API
 const $ = id => document.getElementById(id), form = $("filtres");
-const euros = v => v.toLocaleString("fr-FR", {style: "currency", currency: "EUR", maximumFractionDigits: v < 100 ? 2 : 0}), nombre = n => n.toLocaleString("fr-FR");
+// GCC vend à l'euro rond ; sur eBay les centimes sont toujours écrits, sauf à partir de 1000 € où ils encombrent (plafond : valeur la plus haute affichée ensemble)
+const euros = (v, plafond = v) => { const d = source === SOURCES.ebay && plafond < 1000 ? 2 : 0; return v.toLocaleString("fr-FR", {style: "currency", currency: "EUR", minimumFractionDigits: d, maximumFractionDigits: d}); },
+  nombre = n => n.toLocaleString("fr-FR");
 const jour = d => new Date(d).toLocaleDateString("fr-FR", {day: "numeric", month: "short", year: "numeric"});
 let source = SOURCES.gcc, carte = null, ventes = [], total = 0, visibles = PAS, appel = 0, attente;
 
@@ -240,7 +243,6 @@ function tampon() { // le tampon « Edition 1 » imprimé sur les cartes
   s.setAttribute("class", "tampon"); s.setAttribute("role", "img"); s.setAttribute("aria-label", "Édition 1"); u.setAttribute("href", "#tampon"); s.append(u);
   return s;
 }
-const edition = e => edition1(e) ? tampon() : libelle(e);
 const suite = l => l.filter(Boolean).flatMap((x, i) => i ? [" · ", x] : [x]);
 function mediane(l) {
   const p = l.map(v => v.montant).sort((a, b) => a - b), m = p.length >> 1;
@@ -252,6 +254,8 @@ function grouper(l, cle) {
   return [...g.values()];
 }
 const notation = v => [v.societe_gradation, v.note].filter(Boolean).join(" ") || ETATS[v.etat] || "État inconnu";
+// GCC laisse parfois la note devant le nom (« PSA 7 Feunard Holo »), « Holo Holo », ou « — » comme numéro
+const propre = v => ({...v, carte: v.carte?.replace(/^[A-Z]{2,3} (?:Grade )?(?:A|\d+(?:\.5)?) (?=.)/, "").replace(/\+/g, " ").replace(/( Holo)+\b/g, " Holo").trim(), carte_id: v.carte_id === "—" ? null : v.carte_id});
 const refCarte = v => v.serie + "|" + v.carte_id;
 
 // Lien Cardmarket filtré, repris de prix_wizard : cardmarket.json donne le chemin de chaque carte (id TCGdex), relevé car il ne se devine pas
@@ -269,7 +273,7 @@ function lienCardmarket(v) {
   const q = new URLSearchParams({language: LANGUES[langue], minCondition: ETAT_MIN[form.etat.value] ?? 4}); // comme prix_wizard : Good minimum par défaut
   if (form.edition.checked) q.append("isFirstEd", "Y");
   const chemin = langue !== "Japanese" && chemins[`${SETS[v.serie]}-${numero(v)}`]; // les séries japonaises ont une autre numérotation
-  if (!chemin) q.append("searchString", v.carte.replace(/^[A-Z]{2,3} A | (Holo|Reverse)\b/g, ""));
+  if (!chemin) q.append("searchString", v.carte.replace(/ (Holo|Reverse)\b/g, ""));
   return `https://www.cardmarket.com/fr/Pokemon/Products/${chemin ? "Singles/" + chemin : "Search"}?${q}`;
 }
 
@@ -318,15 +322,16 @@ async function lire(chemin, entetes) {
 function vente(v) {
   const li = el("li"), a = el("a"), infos = el("div"), prix = el("div", null, "prix");
   a.href = v.url; a.target = "_blank"; a.rel = "noopener";
-  // sous la fiche d'une carte, inutile de répéter son nom à chaque vente
-  const precis = el("small");
-  if ($("fiche").hidden) { precis.append(...suite([v.serie, v.carte_id, v.edition && edition(v.edition)])); infos.append(el("b", v.carte), precis, pastille(v)); }
-  else { precis.append(v.edition ? edition(v.edition) : "Édition inconnue"); infos.append(pastille(v), precis); }
-  prix.append(el("b", euros(v.montant), "etiquette"), el("small", jour(v[source.date])));
+  // une ligne par information, jamais coupée : nom, série et numéro, puis état et édition
+  const marques = el("div", null, "marques"), precis = el("small", null, "precis");
+  marques.append(pastille(v)); if (v.edition) marques.append(edition1(v.edition) ? tampon() : el("small", libelle(v.edition)));
+  precis.append(el("span", v.serie)); if (v.carte_id) precis.append(el("i", "· " + v.carte_id));
+  if ($("fiche").hidden) infos.append(el("b", v.carte), precis); // sous la fiche d'une carte, inutile de répéter son nom
+  infos.append(marques);
+  prix.append(el("b", euros(v.montant) + (v.offre_possible && !v.nb_offres ? " max" : ""), "etiquette"), el("small", jour(v[source.date])));
   if (source === SOURCES.ebay) {
     const b = el("button", "⋯"); b.type = "button"; b.setAttribute("aria-label", "Corriger la vente " + v.carte); b.onclick = () => corriger(v); li.append(b);
   }
-  if (v.offre_possible && !v.nb_offres) prix.append(el("small", "prix max"));
   a.append(image(v.image_url, holo(v)), infos, prix);
   if (source === SOURCES.ebay) a.append(el("small", v.titre, "annonce"));
   li.prepend(a);
@@ -338,7 +343,7 @@ function dessinerChoix(n = 6) {
   $("cartes").replaceChildren(...$("choix").hidden ? [] : cartes.slice(0, n).map(l => {
     const b = el("button");
     b.type = "button";
-    b.append(image([...scans(l[0]), l.find(v => v.image_url)?.image_url], l.some(holo)), el("b", l[0].carte), el("small", `${l[0].serie} ${l[0].carte_id}`), el("small", `${nombre(l.length)} vente${l.length > 1 ? "s" : ""}`));
+    b.append(image([...scans(l[0]), l.find(v => v.image_url)?.image_url], l.some(holo)), el("b", l[0].carte), el("small", l[0].serie), el("small", l[0].carte_id), el("small", `${nombre(l.length)} vente${l.length > 1 ? "s" : ""}`));
     const {serie, carte_id, langue} = l[0];
     b.onclick = () => ouvrir({serie, carte_id, langue, carte: l[0].carte, image_url: l.find(v => v.image_url)?.image_url});
     return b;
@@ -352,8 +357,8 @@ function dessinerFiche(cartes) {
   const vide = carte && !ventes.length; // la fiche reste, pour aller sur Cardmarket ou revenir en arrière
   $("fiche").hidden = !vide && (!(carte || form.texte.value.trim()) || cartes.length !== 1 || !(complet || $("tri").value === "date.desc"));
   if ($("fiche").hidden) return;
-  const v = ventes[0] ?? carte, haut = el("div", null, "haut"), infos = el("div"), prix = ventes.map(x => x.montant), notes = el("div", null, "notes");
-  infos.append(el("h2", v.carte), el("small", `${v.serie} ${v.carte_id}`));
+  const v = ventes[0] ?? carte, haut = el("div", null, "haut"), infos = el("div"), prix = ventes.map(x => x.montant), max = Math.max(...prix), notes = el("div", null, "notes");
+  infos.append(el("h2", v.carte), el("small", `${v.serie} · ${v.carte_id}`));
   haut.append(image((ventes.find(x => x.image_url) ?? carte)?.image_url, holo(v) || ventes.some(holo)), infos);
   if (carte) {
     const x = el("button", "✕", "rond"); x.type = "button"; x.id = "fermer"; x.setAttribute("aria-label", "Revenir à toutes les cartes");
@@ -362,15 +367,15 @@ function dessinerFiche(cartes) {
   const cm = el("a", null, "leger cm"), logo = new Image();
   cm.href = lienCardmarket(v); cm.target = "_blank"; cm.rel = "noopener"; logo.src = "cardmarket.svg"; logo.alt = ""; cm.append(logo, "Cardmarket");
   if (vide) { infos.append(cm); $("fiche").replaceChildren(haut); return; }
-  infos.append(el("b", euros(mediane(ventes)), "etiquette mediane"),
-    el("small", `prix médian${complet ? "" : ` des ${nombre(ventes.length)} dernières ventes`} · de ${euros(Math.min(...prix))} à ${euros(Math.max(...prix))}`), cm);
+  infos.append(el("b", euros(mediane(ventes), max), "etiquette mediane"),
+    el("small", `prix médian${complet ? "" : ` des ${nombre(ventes.length)} dernières ventes`} · de ${euros(Math.min(...prix), max)} à ${euros(max)}`), cm);
   const groupes = grouper(ventes.flatMap(notesEntieres), notation).sort((a, b) => b.length - a.length), haute = Math.max(...groupes.map(mediane));
   const lignes = n => notes.replaceChildren(...groupes.slice(0, n).sort((a, b) => mediane(b) - mediane(a)).map(l => {
     const b = el("button"), m = mediane(l), p = l.map(x => x.montant), barre = el("i"), {societe_gradation: s, note, etat} = l[0];
     b.type = "button"; b.disabled = !s && !etat;
     barre.style.width = Math.max(1, m / haute * 100) + "%";
-    b.append(pastille(l[0]), el("b", euros(m)), el("small", `${nombre(l.length)} vente${l.length > 1 ? "s" : ""}`),
-      el("small", l.length > 1 ? `${euros(Math.min(...p))} à ${euros(Math.max(...p))}` : ""), barre);
+    b.append(pastille(l[0]), el("b", euros(m, max)), el("small", `${nombre(l.length)} vente${l.length > 1 ? "s" : ""}`),
+      el("small", l.length > 1 ? `${euros(Math.min(...p), max)} à ${euros(Math.max(...p), max)}` : ""), barre);
     b.onclick = () => { form.societe_gradation.value = s ?? ""; form.etat.value = etat ?? "";
       const n = parseFloat(note), reglee = form.borne && n;
       form.note.value = reglee ? "" : note ?? ""; reglee ? fixerNotes(n, n) : fixerNotes(1, 10); afficher(); };
@@ -394,7 +399,7 @@ function montrerFiltres() {
     c.classList.toggle("actif", actif);
     if (actif && c.name !== source.rapide[0]) actifs.push(c);
     if (c.closest("label").hidden || !c.value && c.name !== "mois") continue;
-    resume.push(c.options ? (c.name === "note" ? "Note " : "") + c.selectedOptions[0].text : `${c.name === "min" ? "dès" : "jusqu'à"} ${euros(+c.value)}`);
+    resume.push(c.options ? (c.name === "note" ? "Note " : "") + c.selectedOptions[0].text : `${c.name === "min" ? "dès" : "jusqu'à"} ${nombre(+c.value)} €`);
   }
   if (form.edition.checked) resume.push(tampon());
   const [bas, haut] = bornes(), regle = bas > 1 || haut < 10, piste = document.querySelector(".piste");
@@ -442,7 +447,7 @@ async function afficher() {
   try {
     const r = await lire(`${source.table}?${q}&limit=${MAX}`, {Prefer: "count=exact"}), l = await r.json();
     if (n !== appel) return; // une recherche plus récente est partie
-    ventes = l; total = +r.headers.get("content-range").split("/")[1]; visibles = PAS;
+    ventes = l.map(propre); total = +r.headers.get("content-range").split("/")[1]; visibles = PAS;
     $("etat").textContent = total ? `${nombre(total)} vente${total > 1 ? "s" : ""}` : "Aucune vente. Essayez une période plus longue ou moins de filtres.";
   } catch (e) {
     if (n !== appel) return;
