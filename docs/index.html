@@ -226,11 +226,11 @@ function el(balise, texte, classe) {
 }
 const holo = v => /(?<!non[ -])holo/i.test([v.carte, v.rarete, v.titre].join(" "));
 const pastille = v => el("span", notation(v), v.societe_gradation || !v.etat ? "note" : "etat-carte " + v.etat);
-function image(url, brille) {
-  const i = new Image();
+function image(urls, brille) { // plusieurs adresses : la suivante remplace celle qui manque
+  const i = new Image(), reste = [urls].flat().filter(Boolean);
   if (brille) i.className = "holo";
-  i.loading = "lazy"; i.alt = ""; i.onerror = () => i.style.visibility = "hidden";
-  if (url) i.src = url; else i.onerror();
+  i.loading = "lazy"; i.alt = ""; i.onerror = () => { if (reste.length) i.src = reste.shift(); else i.style.visibility = "hidden"; };
+  i.onerror();
   return i;
 }
 const edition1 = e => e === "Edition 1" || e === "1st Edition";
@@ -257,13 +257,18 @@ const refCarte = v => v.serie + "|" + v.carte_id;
 const SETS = {"Set de base": "base1", "Base Set": "base1", Jungle: "base2", Fossile: "base3", Fossil: "base3", "Team Rocket": "base5", "Neo Genesis": "neo1", "Neo Discovery": "neo2",
   "Neo Revelation": "neo3", "Neo Destiny": "neo4", "Promo Black Star Wizards": "basep", Promo: "basep", Expedition: "ecard1", Aquapolis: "ecard2"};
 const LANGUES = {English: 1, French: 2, Japanese: 7}, ETAT_MIN = {MT: 1, NM: 2, EX: 3, TBE: 4, GD: 4, LP: 5, PL: 6, PO: 7}; // TBE n'existe pas sur Cardmarket : Good minimum
+const numero = v => v.carte_id?.split("/")[0].replace(/^0+/, "");
+function scans(v) { // image officielle TCGdex ; les séries japonaises ont une autre numérotation
+  const set = SETS[v.serie], langues = v.langue === "English" ? ["en", "fr"] : ["fr", "en"];
+  return set && v.langue !== "Japanese" ? langues.map(l => `https://assets.tcgdex.net/${l}/${set.replace(/[\dp]$/, "")}/${set}/${numero(v)}/low.webp`) : [];
+}
 let chemins = {};
 function lienCardmarket(v) {
   const langue = source.langue && form.langue.value || v.langue || "French", choisie = form.edition.value;
   const q = new URLSearchParams({language: LANGUES[langue], minCondition: ETAT_MIN[form.etat.value] ?? 4}); // comme prix_wizard : Good minimum par défaut
   if (edition1(choisie)) q.append("isFirstEd", "Y");
   if (choisie === "Unlimited") q.append("isFirstEd", "N");
-  const chemin = langue !== "Japanese" && chemins[`${SETS[v.serie]}-${v.carte_id?.split("/")[0].replace(/^0+/, "")}`]; // les séries japonaises ont une autre numérotation
+  const chemin = langue !== "Japanese" && chemins[`${SETS[v.serie]}-${numero(v)}`]; // les séries japonaises ont une autre numérotation
   if (!chemin) q.append("searchString", v.carte.replace(/^[A-Z]{2,3} A | (Holo|Reverse)\b/g, ""));
   return `https://www.cardmarket.com/fr/Pokemon/Products/${chemin ? "Singles/" + chemin : "Search"}?${q}`;
 }
@@ -333,7 +338,7 @@ function dessinerChoix(n = 6) {
   $("cartes").replaceChildren(...$("choix").hidden ? [] : cartes.slice(0, n).map(l => {
     const b = el("button");
     b.type = "button";
-    b.append(image(l.find(v => v.image_url)?.image_url, l.some(holo)), el("b", l[0].carte), el("small", `${l[0].serie} ${l[0].carte_id}`), el("small", `${nombre(l.length)} vente${l.length > 1 ? "s" : ""}`));
+    b.append(image([...scans(l[0]), l.find(v => v.image_url)?.image_url], l.some(holo)), el("b", l[0].carte), el("small", `${l[0].serie} ${l[0].carte_id}`), el("small", `${nombre(l.length)} vente${l.length > 1 ? "s" : ""}`));
     const {serie, carte_id, langue} = l[0];
     b.onclick = () => ouvrir({serie, carte_id, langue, carte: l[0].carte, image_url: l.find(v => v.image_url)?.image_url});
     return b;
