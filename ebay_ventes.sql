@@ -1,4 +1,4 @@
--- À exécuter une fois dans Supabase. Lecture et corrections réservées au compte administrateur (app_metadata.admin).
+-- À exécuter une fois dans Supabase, après gcc_ventes.sql. Lecture et corrections réservées au compte administrateur (app_metadata.admin).
 create table public.ebay_ventes (
   id text primary key, titre text not null, carte text not null, serie text not null, carte_id text not null, edition text,
   societe_gradation text, note text, etat text, etat_source text, etat_ebay text,

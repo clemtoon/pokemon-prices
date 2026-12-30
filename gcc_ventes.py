@@ -7,7 +7,7 @@ Env : SUPABASE_KEY (clé secrète, jamais la publishable). Sans elle : écrit ve
 import json, os, urllib.error, urllib.request
 from datetime import datetime, timedelta
 
-from gcc_wizards import get
+from gcc_wizards import get, variante
 
 TABLE = "https://kgxxqzmpqseaukqybikt.supabase.co/rest/v1/gcc_ventes"
 # identifiants GCC, lus dans /on-sale-items/field-filters?status=SOLD
@@ -35,7 +35,7 @@ def ligne(r):
     # nom pris dans le titre ("PCA 9 Energie Psy") : le champ character vaut "Dresseur" pour toutes les énergies et dresseurs
     return dict(id=r["id"], carte=it["title"].removeprefix(f'{it.get("gradingCompany")} {it.get("grade")} '), carte_id=(c.get("reference") or "").lstrip("#") or None,
                 serie=c.get("set"), extension=c.get("extension"), langue=c.get("language"), annee=c.get("yearOfDistribution"),
-                edition=c.get("edition"), rarete=c.get("rarity"), variante=" ".join(filter(None, (c.get("variety"), c.get("attribute")))) or None,
+                edition=c.get("edition"), rarete=c.get("rarity"), variante=variante(c),
                 societe_gradation=it.get("gradingCompany"), note=it.get("grade"), note_details=it.get("gradeDetails"),
                 num_certificat=it.get("serialNumber"), population=it.get("population"),
                 date_vente=r["soldAt"] or r["endTime"],  # soldAt parfois vide : fin de l'enchère

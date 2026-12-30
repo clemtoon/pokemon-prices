@@ -1,4 +1,6 @@
-"""Habillage commun des deux mails, aux couleurs d'EasyList : reflet holo pastel, boutons presque noirs, prix sur étiquette jaune."""
+"""Habillage et envoi communs des deux mails, aux couleurs d'EasyList : reflet holo pastel, boutons presque noirs, prix sur étiquette jaune."""
+import os, smtplib
+from email.message import EmailMessage
 from html import escape
 
 ENCRE, DOUX, TRAIT, VERT = "#25222f", "#645f73", "#ebe7ef", "#13795b"
@@ -33,3 +35,13 @@ def page(titre, resume, corps, pied=""):
             f'<div style="{TITRES};font-size:23px;line-height:1.15">{titre}</div><div style="font-size:15px;color:#575266;margin-top:8px">{resume}</div></div>'
             f'{corps}<p style="border-top:1.5px solid {TRAIT};margin:12px 0 0;padding-top:14px;font-size:12px;line-height:1.4;color:{DOUX}">{pied}'
             '<a href="https://clemtoon.github.io/pokemon-prices/" style="color:#6847b8;font-weight:700">Voir la cote des cartes</a></p></div></div>')
+
+def envoyer(sujet, texte, html):
+    """Par Gmail ; sans SMTP_USER, rien n'est envoyé."""
+    if not os.environ.get("SMTP_USER"):
+        return
+    m = EmailMessage(); m["Subject"] = sujet
+    m["From"], m["To"] = os.environ["SMTP_USER"], os.environ.get("MAIL_TO") or os.environ["SMTP_USER"]
+    m.set_content(texte); m.add_alternative(html, subtype="html")
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as s:
+        s.login(os.environ["SMTP_USER"], os.environ["SMTP_PASS"]); s.send_message(m)
