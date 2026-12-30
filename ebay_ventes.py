@@ -11,7 +11,7 @@ from datetime import timedelta
 from difflib import SequenceMatcher
 from pathlib import Path
 
-from ebay_pokemon import EST_LOT, RECENTS, ebay, iso, now, sans_accents, token
+from ebay_pokemon import EN_ANGLAIS, EST_LOT, ETRANGER, FAUX, GRADEE, RECENTS, ebay, iso, now, propre, sans_accents, token
 from gcc_ventes import TABLE, supabase
 
 EBAY = TABLE.replace("gcc_ventes", "ebay_ventes")
@@ -23,14 +23,10 @@ MOTS_SERIE = {"Set de base": r"set de base|base set|\bsdb\b", "Jungle": "jungle"
               "Promo Black Star Wizards": r"^(?=.*(?:(?<!en )\bpromo|black ?star))(?=.*(?:wizards|wotc|black ?star))(?!.*\b(?:(?:svp?|swsh|sm|xy|bw|dp|hgss|pop|mep?)\d*|20(?:0[4-9]|[12]\d)|ancient|antique)\b)"}
 PROMO = "Promo Black Star Wizards"  # numérotées sans total (« Mewtwo 14 ») ; /54 pour avoir le même carte_id que GCC
 NUMERO_PROMO = re.compile(r"(?<![\d/.,])\b(?:no?)?0*([1-9]\d?)(?:/5[34])?\b(?![/.,]\d)")
-ETRANGER = re.compile(r"\b(?:jpn?|jap|japon\w*|japanese|us|usa|eng|english|anglais\w*|ita?|ital\w*|esp|espagnol\w*|spanish|german|allemand\w*|deutsch"
-                      r"|chinois\w*|chinese|coreen\w*|korean|portugais\w*|neerlandais\w*|dutch)\b")
-EN_ANGLAIS = re.compile(r"\bEN\b(?! (?:FR|BON|TR|EXC|PARF|[ÉE]TAT))")  # majuscules seulement : « en français », « en bon état » sont des cartes françaises
-FAUX = re.compile(r"proxy|custom|\brepro|fake|fan ?art|(?<!energie )(?<!cube de )metal|celebration|classic|30 ?ans|topps|booster|display|\bdeck\b|sleeve seul|jumbo")
+SCELLE = re.compile(r"booster|\bdeck\b|sleeve seul")
 NUMERO = re.compile(r"(?<![\d/])(h?\d{1,3})\s?/\s?(\d{2,3})(?!\d)")
 ED1 = re.compile(r"\b(?:edition|ed)\.? ?1\b|\b(?:1|1ere|1er|1re|1st|premiere) ?(?:edition|ed)\b")
 ED2 = re.compile(r"\b(?:edition|ed)\.? ?2\b|\b(?:2|2eme|2e|2nd|deuxieme) ?(?:edition|ed)\b|unlimited|illimitee")
-GRADEE = re.compile(r"\b(psa|pca|cgc|cgg|bgs|sgc|ccc|ca|afg)(?![a-z])(?:\D{0,10}?(10|\d(?:[.,]5)?)(?![\d/]))?")
 ETATS = [("PO", r"\bpoor\b|mauvais etat|abimee?"), ("LP", r"light(?:ly)? played|\blp\b"), ("PL", r"\bplayed\b|\bpl\b|\bjouee?\b"),
          ("NM", r"\bnm\b|near ?mint|proche du neuf"), ("MT", r"\bmint\b"), ("EX", r"\bexc?\b\+?|excellente?"),
          ("TBE", r"\btbe\b|tres bon etat"), ("GD", r"\bgd\b|\bgood\b|\bbe\b|bon etat")]
@@ -41,9 +37,6 @@ ETATS_EBAY = {"Near Mint": "NM", "Lightly Played": "EX", "Moderately Played": "G
 RELEVE = 2000  # appels à prévoir pour relever toutes les annonces en ligne (1 700 mesurés)
 FRANCOPHONES = {"FR", "BE", "CH", "LU", "MC"}
 
-def propre(t):
-    return re.sub(r"[^a-z0-9/+.,]+", " ", sans_accents(t))
-
 def nomme(nom, titre):
     """Le nom de la carte est-il dans le titre ? Tolère une faute de frappe (Wattouat, Élector)."""
     n, mots = propre(nom).split(), titre.split()
@@ -52,7 +45,7 @@ def nomme(nom, titre):
 def identifie(titre):
     """Titre d'annonce -> carte, ou None si lot, carte étrangère, série récente ou carte ambiguë."""
     t = propre(titre)
-    if EST_LOT.search(titre) or ETRANGER.search(t) or EN_ANGLAIS.search(titre) or FAUX.search(t) or RECENTS.search(sans_accents(titre)):
+    if EST_LOT.search(titre) or re.search(r"\b(?:[2-9]|deux|trois) cartes\b", t) or ETRANGER.search(t) or EN_ANGLAIS.search(titre) or FAUX.search(t) or SCELLE.search(t) or RECENTS.search(sans_accents(titre)):
         return None
     if len(set(NUMERO.findall(t))) > 1:  # deux cartes dans l'annonce
         return None
@@ -175,6 +168,8 @@ def cloture(x, it):
 def relire(tok, lignes, bilan):
     """Une par une : l'appel groupé d'eBay est réservé à certains comptes."""
     def une(x):
+        if not identifie(x["titre"]):  # suivie avant un durcissement des filtres
+            return {**x, "statut": "ecartee"}
         try:
             return cloture(x, ebay(tok, "item/" + urllib.parse.quote(x["id"], safe="")))
         except OSError as e:

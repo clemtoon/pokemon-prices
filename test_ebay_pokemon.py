@@ -20,7 +20,12 @@ for t, ok in (("Lot 50 cartes pokemon wizards communes peu communes", True), ("D
               ("Carte pokemon dracaufeu", False), ("Lot cartes pokemon", True), ("Dracaufeu holo 006/197 Flammes obsidiennes", False), ("Pikachu rare 58/102", True), ("Lot cartes Flammes Fantasmagoriques", False), ("Display Nuit Noire holo", False), ("Lot cartes Écarlate et Violet", False), ("Dracaufeu holo set de base", True),
               ("Énergie feu holo rare wizards", False), ("Lot 100 cartes énergie pokemon wizards", True),
               ("Ectoplasma obscur holo 6/105 Neo Destiny", True), ("Dracaufeu holo 4/102 set de base EX", True), ("Mewtwo ex holo", False),
-              ("Carte Pokémon Goupix rare set de base", True), ("Carte Pokémon GO Mewtwo holo", False)):
+              ("Carte Pokémon Goupix rare set de base", True), ("Carte Pokémon GO Mewtwo holo", False),
+              ("Dracaufeu holo set de base italien", False), ("Dracaufeu holo set de base EN", False), ("Dracaufeu holo set de base en bon état", True),
+              ("Spectrum 29/102 set de base MNT 9", False), ("Dracaufeu holo set de base CCC 8", False), ("Dracaufeu holo set de base MNT", True),
+              ("Booster vide Gym Challenge", False), ("Booster Fossile edition 1 FR scellé", True), ("Display set de base", False), ("Lot 20 cartes set de base Wizards FR/EN Goupix", True), ("Tauros jungle édition 1 FR il y a 30 ans", True), ("Peluche Pikachu Fossile", False),
+              ("Dracaufeu 40/165 Expedition", True), ("Mewtwo 150/165 expédition rapide holo", False), ("Dracaufeu holo 199/165", False),
+              ("Dracaufeu holo set de base 30e anniversaire", False)):
     assert e.garde(t) == ok, t
 assert e.garde("Dracaufeu holo 4/102 set de base", "Envoi sous 24/48h") and not e.garde("Dracaufeu holo set de base", "numéro 006/197")
 print("ok")

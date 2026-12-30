@@ -15,7 +15,7 @@ Test : onglet Actions > « Récap enchères GCC » > Run workflow. Réglages : `
 ## eBay (`ebay_pokemon.py`)
 Mail chaque soir à 22 h, déclenché de la même façon : enchères eBay.fr qui finissent sous 48 h + achats immédiats des 30 dernières heures (40 annonces affichées par liste), Wizards FR, lots de communes/peu communes ou rares/holos/éd. 1 à l'unité, à plus de 15 € (`PRIX_MIN` ; prix actuel pour une enchère, sauf holos et rares à l'unité, gardées à tout prix). Pas de notion de bonne affaire.
 Secrets en plus : `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET` (clés Production, gratuites : developer.ebay.com > Application Keys).
-Les mots-clés (`LOTS`, `UNITES`) et filtres (`EXCLURE`) sont en haut du script.
+Les mots-clés (`LOTS`, `UNITES`) et filtres (`EXCLURE`, et ceux communs avec le suivi des ventes) sont en haut du script.
 
 ## Ventes GCC -> Supabase (`gcc_ventes.py`)
 Chaque nuit, copie dans la table `gcc_ventes` (projet Supabase `whatstock`) les ventes conclues sur GCC : cartes Wizards FR/EN/JP et Original Era JP.
@@ -27,7 +27,7 @@ Installation : `gcc_ventes.sql` dans Supabase. Test : `python3 test_gcc_ventes.p
 Deux fois par jour, relève les annonces eBay.fr (enchères et achats immédiats) de toutes les cartes Wizards FR (`docs/cartes_wizards.json`, noms TCGdex, lu aussi par la page), puis relit celles qui sont finies ou ont disparu : vendue ou non, prix, état et, si elle est vendue, toutes ses photos (`photos`).
 État déduit du titre, puis de la description, puis du champ rempli par le vendeur (`etat_source`). `offre_possible` : le prix payé peut être inférieur à `montant`.
 Pas d'historique avant le premier passage (29/12/2026), ni lots, ni achats immédiats sans numéro de carte dans l'annonce (sauf promos Black Star, ajoutées le 30/12/2026).
-`statut` : `suivie`, `vendue`, `invendue`, `perdue` (eBay ne la montre plus), `ecartee` (carte non française), `ignoree` (retirée à la main).
+`statut` : `suivie`, `vendue`, `invendue`, `perdue` (eBay ne la montre plus), `ecartee` (carte non française ou titre refusé par les filtres), `ignoree` (retirée à la main).
 Lecture et corrections (⋯ sur une vente) depuis la page, réservées au compte Supabase dont `app_metadata.admin` vaut `true` ; un passage n'écrase jamais une correction. Bilan de chaque passage dans `ebay_passages`.
 Installation : `ebay_ventes.sql` dans Supabase, mêmes secrets que ci-dessus (`EBAY_*`, `SUPABASE_KEY`). Test : `python3 test_ebay_ventes.py`.
 Quota eBay : 5 000 recherches par jour, environ 1 700 par passage. GitHub coupe les tâches planifiées d'un dépôt public après 60 jours sans activité : le Suivi alerte après 30 h sans passage.

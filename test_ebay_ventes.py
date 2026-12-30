@@ -36,6 +36,9 @@ for titre, attendu in (
         ("Mewtwo 3 promo black star wizards", None),                             # numéro jamais sorti en français
         ("Mewtwo promo black star", None), ("Pikachu 28 promo black star SVP", None), ("Mew promo black star 9 2023", None),
         ("Mewtwo 10/102 wizards promo", ("Set de base", "10/102", None, None, None, None)), ("Mewtwo wizards en promo", None),
+        ("Peluche Mélofée 70/102 set de base", ("Set de base", "70/102", None, None, None, None)),
+        ("2 cartes Pokémon Wizards Edition 1 Set de Base Pikachu Spectrum", None), ("Booster Set de base Dracaufeu", None), ("Celebi brillant 106/105 CC - 30e Anniversaire", None),
+        ("Carte Pokemon Spectrum 29/102 ED1 Set De Base Wizards MNT 9", ("Set de base", "29/102", "Edition 1", "MNT", "9", None)),
         ("Arbok Obscur 2/82 + Abo 56/82", None), ("Dracaufeu 4/102 30 ans FR", None), ("Chercheur de Fossiles 110/111 Holo FR 2014", None)):
     assert cle(titre) == attendu, (titre, cle(titre))
 
@@ -95,8 +98,8 @@ e.ebay = compteur_a_0(False); assert e.quota("t") == 5000  # compteur bloqué, m
 e.ebay = compteur_a_0(True); assert e.quota("t") == 0
 e.ebay = faux_ebay
 bilan = Counter()
-r = e.relire("t", [suivie, {**suivie, "id": "2"}, {**suivie, "id": "3"}], bilan)
-assert {x["id"]: x["statut"] for x in r} == {"1": "vendue", "2": "perdue"} and bilan["erreurs"] == 1  # 3 : relue la prochaine fois
+r = e.relire("t", [suivie, {**suivie, "id": "2"}, {**suivie, "id": "3"}, {**suivie, "id": "4", "titre": "2 cartes Ectoplasma 5/62"}], bilan)
+assert {x["id"]: x["statut"] for x in r} == {"1": "vendue", "2": "perdue", "4": "ecartee"} and bilan["erreurs"] == 1  # 3 : relue la prochaine fois
 appels = []
 def pages(tok, chemin):
     appels.append(chemin); return {"total": 250, "itemSummaries": [res]}

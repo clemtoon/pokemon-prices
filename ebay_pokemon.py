@@ -20,15 +20,17 @@ LOTS = ["lot cartes pokemon wizards", "lot cartes pokemon set de base", "lot car
 UNITES = ["pokemon holo wizards français", "pokemon édition 1 français", "pokemon 1ère édition wizards",
           "pokemon rare wizards français", "pokemon shadowless français", "pokemon holo set de base",
           "pokemon set de base", "pokemon jungle", "pokemon fossile", "pokemon team rocket", "pokemon neo genesis",
-          "pokemon neo discovery", "pokemon neo revelation", "pokemon neo destiny", "pokemon gym heroes", "pokemon gym challenge"]
+          "pokemon neo discovery", "pokemon neo revelation", "pokemon neo destiny", "pokemon gym heroes", "pokemon gym challenge", "pokemon expedition wizards"]
 EXCLURE = re.compile(r"proxy|custom|repro|fake|japonais|japanese|korean|chinese|\banglais\b|\bpsa\b|\bcgc\b|\bbgs\b|\bpca\b", re.I)  # ni proxys ni langues hors FR ; gradées à part (GCC)
 EST_LOT = re.compile(r"\blots?\b|\b\d{2,}\s*cartes|\bbundle\b|\bcollection\b", re.I)
 EST_RARE = re.compile(r"holo|\brare\b|\brares\b|1[èe]re [ée]dition|[ée]dition 1|\b1st\b|shadowless", re.I)
 HOLO_OU_RARE = re.compile(r"(?<!non )(?<!non-)holo|\brares?\b", re.I)  # sans l'édition 1, qui laisserait passer les communes
 ENERGIE = re.compile(r"[ée]nergi?e|energy", re.I)
 NUMERO = re.compile(r"(?<!\d)\d{1,3}\s?/\s?(\d{2,3})(?!\d|\s?h(?:eures?)?\b)")  # pas « envoi sous 24/48h »
-# totaux des sets Wizards (Base 102, Jungle 64, Fossile 62, Base 2 130, Team Rocket 82, Gym 132, Neo 111/75/64/105 et ses brillantes jusqu'à 113, Legendary 110, Aquapolis 147, Skyridge 144 ; Expedition 165 omis car identique à EV 151)
+# totaux des sets Wizards (Base 102, Jungle 64, Fossile 62, Base 2 130, Team Rocket 82, Gym 132, Neo 111/75/64/105 et ses brillantes jusqu'à 113, Legendary 110, Aquapolis 147, Skyridge 144 ; Expedition 165, identique à EV 151, seulement si le titre dit Expedition)
 TOTAUX_WIZARDS = {"102", "64", "62", "130", "82", "132", "111", "75", "105", "113", "110", "147", "144"}
+VIDE = re.compile(r"\bvides?\b|\bempty\b")  # boosters et decks sans leurs cartes ; les scellés restent
+EXPEDITION = re.compile(r"\bexpedition\b(?! (?:rapide|soignee|offerte|gratuite|suivie|sous|en))")  # la série, pas l'envoi
 # sets récents (comparés sans accents ni majuscules) ; à compléter au fil des sorties
 RECENTS = re.compile("|".join([
     "ecarlate et violet", "evolutions a paldea", "flammes obsidiennes", "faille paradoxe", "destinees de paldea", "forces temporelles",
@@ -52,8 +54,17 @@ SETS_WIZARDS = re.compile(r"set de base|base set|jungle|fossile|team rocket|neo 
                           r"|legendary collection|aquapolis|skyridge|wizards|[ée]dition 1|1[èe]re [ée]dition", re.I)
 COMMUNE = re.compile(r"\b(?:peu )?communes?\b|\buncommons?\b|\bcommons?\b", re.I)
 sans_accents = lambda t: "".join(c for c in unicodedata.normalize("NFKD", t.lower()) if not unicodedata.combining(c))
+# règles communes avec ebay_ventes, appliquées au titre passé par propre()
+ETRANGER = re.compile(r"\b(?:jpn?|jap|japon\w*|japanese|us|usa|eng|english|anglais\w*|ita?|ital\w*|esp|espagnol\w*|spanish|german|allemand\w*|deutsch"
+                      r"|chinois\w*|chinese|coreen\w*|korean|portugais\w*|neerlandais\w*|dutch)\b")
+EN_ANGLAIS = re.compile(r"(?<!FR/)\bEN\b(?! (?:FR|BON|TR|EXC|PARF|[ÉE]TAT))")  # majuscules seulement : « en français », « en bon état » sont des cartes françaises
+FAUX = re.compile(r"proxy|custom|\brepro|fake|fan ?art|(?<!energie )(?<!cube de )metal(?:l\w*)?\b|celebration|classic|(?<!il y a )(?<!plus de )\b(?:25|30) ?(?:ans|(?:e|eme|th)? ?anniv)|topps|display|jumbo|peluche(?! melofee)")
+GRADEE = re.compile(r"\b(psa|pca|cgc|cgg|bgs|sgc|ccc|ca|afg|mnt(?= ?(?:10|\d(?:[.,]5)?)\b(?!/)))(?![a-z])(?:\D{0,10}?(10|\d(?:[.,]5)?)(?![\d/]))?")  # MNT sans note : simple abréviation de mint
 now = datetime.now(timezone.utc)
 iso = lambda d: d.strftime("%Y-%m-%dT%H:%M:%S.000Z")
+
+def propre(t):
+    return re.sub(r"[^a-z0-9/+.,]+", " ", sans_accents(t))
 
 def token():
     b = base64.b64encode(f'{os.environ["EBAY_CLIENT_ID"]}:{os.environ["EBAY_CLIENT_SECRET"]}'.encode()).decode()
@@ -91,13 +102,16 @@ def garde(titre, desc=""):
     if SETS_WIZARDS.search(titre):
         modernes.discard("ex")  # « EX » = excellent état
     if (EXCLURE.search(texte) or RECENTS.search(sans_accents(texte)) or modernes
-            or (ENERGIE.search(titre) and not lot)):
+            or (ENERGIE.search(titre) and not lot)
+            or ETRANGER.search(propre(titre)) or EN_ANGLAIS.search(titre) or FAUX.search(propre(titre)) or VIDE.search(propre(titre)) or GRADEE.search(propre(titre))):
         return False
-    if any(t not in TOTAUX_WIZARDS for t in NUMERO.findall(texte)):  # xx/yyy d'un autre set que Wizards
+    totaux = NUMERO.findall(texte)
+    expedition = "165" in totaux and bool(EXPEDITION.search(propre(titre)))
+    if any(t not in TOTAUX_WIZARDS and not (t == "165" and expedition) for t in totaux):  # xx/yyy d'un autre set que Wizards
         return False
     if not lot and COMMUNE.search(titre) and not EST_RARE.search(titre):  # commune à l'unité
         return False
-    return lot or bool(EST_RARE.search(texte) or SETS_WIZARDS.search(titre))
+    return lot or expedition or bool(EST_RARE.search(texte) or SETS_WIZARDS.search(titre))
 
 def belle_carte(titre):
     """Holo ou rare à l'unité : son enchère est gardée même sous PRIX_MIN, le prix peut encore monter."""
