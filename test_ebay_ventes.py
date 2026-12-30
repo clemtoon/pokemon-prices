@@ -32,7 +32,7 @@ for titre, attendu in (
         ("Mew 08/53 Black Star Promo PCA 9", ("Promo Black Star Wizards", "8/54", None, "PCA", "9", None)),
         ("Pikachu Surfeur promo wizards NM", ("Promo Black Star Wizards", "28/54", None, None, None, "NM")),
         ("Pikachu #4 Promo Wizards 2000", ("Promo Black Star Wizards", "4/54", None, None, None, None)),
-        ("Mew promo wizards PSA 9", None), ("Pikachu promo wizards", None),      # 8 ou 9 ; 1, 4 ou 26
+        ("Mew promo wizards PSA 9", None), ("Mew promo wizards holo", None), ("Wizards Ancient Mew Promo Holo Grade 9", None), ("Pikachu promo wizards", None),      # 8 ou 9 ; 1, 4 ou 26
         ("Mewtwo 3 promo black star wizards", None),                             # numéro jamais sorti en français
         ("Mewtwo promo black star", None), ("Pikachu 28 promo black star SVP", None), ("Mew promo black star 9 2023", None),
         ("Mewtwo 10/102 wizards promo", ("Set de base", "10/102", None, None, None, None)), ("Mewtwo wizards en promo", None),
@@ -91,7 +91,7 @@ def compteur_a_0(refus):
             raise urllib.error.HTTPError("", 429, "", {}, None)
         return {}
     return f
-e.ebay = compteur_a_0(False); assert e.quota("t") >= e.RELEVE  # compteur bloqué, mais eBay répond : passage complet
+e.ebay = compteur_a_0(False); assert e.quota("t") == 5000  # compteur bloqué, mais eBay répond : passage complet
 e.ebay = compteur_a_0(True); assert e.quota("t") == 0
 e.ebay = faux_ebay
 bilan = Counter()

@@ -19,8 +19,8 @@ SERIES = json.loads((Path(__file__).parent / "docs/cartes_wizards.json").read_te
 MOTS_SERIE = {"Set de base": r"set de base|base set|\bsdb\b", "Jungle": "jungle", "Fossile": "fossile?", "Team Rocket": "team rocket",
               "Neo Genesis": "genesis", "Neo Discovery": "discovery", "Neo Revelation": "revelation", "Neo Destiny": "destiny",
               "Expedition": "expedition", "Aquapolis": "aquapolis",
-              # « promo » ou « black star », sans rien qui date d'après Wizards ; « en promo » est un rabais
-              "Promo Black Star Wizards": r"^(?=.*(?:(?<!en )\bpromo|black ?star))(?=.*(?:wizards|wotc|black ?star))(?!.*\b(?:(?:svp?|swsh|sm|xy|bw|dp|hgss|pop|mep?)\d*|20(?:0[4-9]|[12]\d))\b)"}
+              # « promo » ou « black star », sans rien qui date d'après Wizards ni « Ancient Mew », une autre carte ; « en promo » est un rabais
+              "Promo Black Star Wizards": r"^(?=.*(?:(?<!en )\bpromo|black ?star))(?=.*(?:wizards|wotc|black ?star))(?!.*\b(?:(?:svp?|swsh|sm|xy|bw|dp|hgss|pop|mep?)\d*|20(?:0[4-9]|[12]\d)|ancient|antique)\b)"}
 PROMO = "Promo Black Star Wizards"  # numérotées sans total (« Mewtwo 14 ») ; /54 pour avoir le même carte_id que GCC
 NUMERO_PROMO = re.compile(r"(?<![\d/.,])\b(?:no?)?0*([1-9]\d?)(?:/5[34])?\b(?![/.,]\d)")
 ETRANGER = re.compile(r"\b(?:jpn?|jap|japon\w*|japanese|us|usa|eng|english|anglais\w*|ita?|ital\w*|esp|espagnol\w*|spanish|german|allemand\w*|deutsch"
@@ -70,7 +70,7 @@ def identifie(titre):
         # "Dracaufeu" est aussi dans "Dracaufeu obscur" : le nom le plus long l'emporte
         long = max((len(SERIES[s]["cartes"][n]) for s, n in trouves), default=0)
         trouves = [(s, n) for s, n in trouves if len(SERIES[s]["cartes"][n]) == long]
-        if len(trouves) == 2 and re.search(r"\bholo", t) and not re.search(r"non holo|reverse", t):
+        if len(trouves) == 2 and PROMO not in citees and re.search(r"\bholo", t) and not re.search(r"non holo|reverse", t):
             trouves = trouves[:1]  # même Pokémon en holo et en rare : la holo a le plus petit numéro
     if len(trouves) != 1:
         return None
@@ -190,13 +190,13 @@ def quota(tok):
     reste = next(x["rates"][0]["remaining"] for x in d["rateLimits"][0]["resources"] if x["name"] == "buy.browse")
     if reste:
         return reste
-    try:  # ce compteur reste parfois à 0 après la remise à zéro : une vraie recherche tranche
+    try:  # après la remise à zéro, ce compteur reste à 0 jusqu'à la première recherche : on la fait
         ebay(tok, "item_summary/search?q=pokemon&limit=1")
     except urllib.error.HTTPError as e:
         if e.code != 429:
             raise
         return 0
-    return 2500  # reste inconnu : la moitié du quota, pour deux passages par jour
+    return 5000
 
 def tout(params):
     """Lit la table par pages de 1 000."""
