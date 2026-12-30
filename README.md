@@ -1,10 +1,11 @@
 # pokemon-prices
 Scrapers de bonnes affaires sur les cartes Pokémon gradées. Source actuelle : **gradedcardcenter.com** (`gcc_wizards.py`).
+Les tests (`test_*.py`) se lancent à chaque push.
 L'ancien watcher Vinted est dans l'historique git (commit `ce36259`).
 
 ## GCC : enchères Wizards / vintage
-Mail chaque soir vers 23h (Paris ; GitHub peut démarrer avec plusieurs heures de retard) des enchères qui finissent bientôt : Wizards 🇫🇷 🇬🇧 🇮🇹 et vintage japonais 🇯🇵 (Original Era).
-🇬🇧 et 🇮🇹 n'apparaissent que si 🔥 bonne affaire = prix actuel ≤ 80 % de la médiane des ventes des 365 derniers jours (table `gcc_ventes`, même série, numéro, langue et édition) (notes ±1, toutes sociétés).
+Mail chaque nuit (prévu à 20h37 UTC, GitHub démarre souvent plusieurs heures plus tard) des enchères qui finissent bientôt : Wizards 🇫🇷 🇬🇧 et vintage japonais 🇯🇵 (Original Era).
+🇬🇧 n'apparaît que si 🔥 bonne affaire = prix actuel ≤ 80 % de la médiane des ventes des 365 derniers jours (table `gcc_ventes`, même série, numéro, langue, édition et variante) (notes ±1, toutes sociétés).
 
 Secrets du repo (Settings > Secrets and variables > Actions) :
 - `SMTP_USER`, `SMTP_PASS` (mot de passe d'application Gmail), `MAIL_TO` (facultatif, défaut `SMTP_USER`).
@@ -12,7 +13,7 @@ Secrets du repo (Settings > Secrets and variables > Actions) :
 Test : onglet Actions > « Récap enchères GCC » > Run workflow. Réglages : `HEURES` (déf. 48), `SEUIL` (déf. 0,8).
 
 ## eBay (`ebay_pokemon.py`)
-Mail chaque soir vers 23h : enchères eBay.fr qui finissent sous 48 h + achats immédiats des dernières 24 h, Wizards FR, lots de communes/peu communes ou rares/holos/éd. 1 à l'unité, à plus de 15 € (`PRIX_MIN` ; prix actuel pour une enchère, sauf holos et rares à l'unité, gardées à tout prix). Pas de notion de bonne affaire.
+Mail chaque nuit, à la même heure : enchères eBay.fr qui finissent sous 48 h + achats immédiats des 30 dernières heures (40 annonces affichées par liste), Wizards FR, lots de communes/peu communes ou rares/holos/éd. 1 à l'unité, à plus de 15 € (`PRIX_MIN` ; prix actuel pour une enchère, sauf holos et rares à l'unité, gardées à tout prix). Pas de notion de bonne affaire.
 Secrets en plus : `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET` (clés Production, gratuites : developer.ebay.com > Application Keys).
 Les mots-clés (`LOTS`, `UNITES`) et filtres (`EXCLURE`) sont en haut du script.
 
@@ -20,7 +21,7 @@ Les mots-clés (`LOTS`, `UNITES`) et filtres (`EXCLURE`) sont en haut du script.
 Chaque nuit, copie dans la table `gcc_ventes` (projet Supabase `whatstock`) les ventes conclues sur GCC : cartes Wizards FR/EN/JP et Original Era JP.
 Le 1er passage charge tout l'historique (depuis mars 2024), les suivants seulement les nouveautés.
 Secret en plus : `SUPABASE_KEY` (Supabase > Project Settings > API Keys > Secret key, `sb_secret_...`). Elle ouvre tout le projet : uniquement dans les secrets GitHub.
-Test : `python3 test_gcc_ventes.py`.
+Installation : `gcc_ventes.sql` dans Supabase. Test : `python3 test_gcc_ventes.py`.
 
 ## Ventes eBay -> Supabase (`ebay_ventes.py`)
 Deux fois par jour, relève les annonces eBay.fr (enchères et achats immédiats) de toutes les cartes Wizards FR (`docs/cartes_wizards.json`, noms TCGdex, lu aussi par la page), puis relit celles qui sont finies ou ont disparu : vendue ou non, prix, état et, si elle est vendue, toutes ses photos (`photos`).

@@ -2,17 +2,18 @@
 """eBay.fr : lots de communes/peu communes Wizards, ou rares/holos/éditions 1 à l'unité -> mail quotidien.
 
 API officielle eBay Browse (clés gratuites : developer.ebay.com). Enchères qui finissent bientôt + achats immédiats
-mis en ligne ces dernières 24 h (le workflow ne garde pas d'état, d'où la fenêtre glissante).
+récents (le workflow ne garde pas d'état, d'où la fenêtre glissante).
 Env : EBAY_CLIENT_ID, EBAY_CLIENT_SECRET, SMTP_USER, SMTP_PASS, MAIL_TO (sans SMTP_USER -> affiche), HEURES (déf. 48), PRIX_MIN (déf. 15)
 """
-import base64, json, os, re, smtplib, unicodedata, urllib.error, urllib.parse, urllib.request
+import base64, json, os, re, time, unicodedata, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
-from email.message import EmailMessage
 from zoneinfo import ZoneInfo
 
 import charte_mail as charte
 
 HEURES = float(os.environ.get("HEURES", 48))
+HEURES_ACHATS = 30  # plus de 24 : GitHub démarre parfois plus tard que la veille ; quelques annonces reviennent deux fois
+MAX_MAIL = 40  # annonces par liste : au-delà, Gmail tronque le mail
 PRIX_MIN = float(os.environ.get("PRIX_MIN", 15))  # prix actuel pour une enchère
 LOTS = ["lot cartes pokemon wizards", "lot cartes pokemon set de base", "lot cartes pokemon jungle fossile team rocket",
         "lot cartes pokemon neo genesis", "lot 100 cartes pokemon vintage français"]
@@ -25,9 +26,9 @@ EST_LOT = re.compile(r"\blots?\b|\b\d{2,}\s*cartes|\bbundle\b|\bcollection\b", r
 EST_RARE = re.compile(r"holo|\brare\b|\brares\b|1[èe]re [ée]dition|[ée]dition 1|\b1st\b|shadowless", re.I)
 HOLO_OU_RARE = re.compile(r"(?<!non )(?<!non-)holo|\brares?\b", re.I)  # sans l'édition 1, qui laisserait passer les communes
 ENERGIE = re.compile(r"[ée]nergi?e|energy", re.I)
-NUMERO = re.compile(r"(?<!\d)\d{1,3}\s?/\s?(\d{2,3})(?!\d)")
-# totaux des sets Wizards (Base 102, Jungle 64, Fossile 62, Base 2 130, Team Rocket 82, Gym 132, Neo 111/75/64/113, Legendary 110, Aquapolis 147, Skyridge 144 ; Expedition 165 omis car identique à EV 151)
-TOTAUX_WIZARDS = {"102", "64", "62", "130", "82", "132", "111", "75", "113", "110", "147", "144"}
+NUMERO = re.compile(r"(?<!\d)\d{1,3}\s?/\s?(\d{2,3})(?!\d|\s?h(?:eures?)?\b)")  # pas « envoi sous 24/48h »
+# totaux des sets Wizards (Base 102, Jungle 64, Fossile 62, Base 2 130, Team Rocket 82, Gym 132, Neo 111/75/64/105 et ses brillantes jusqu'à 113, Legendary 110, Aquapolis 147, Skyridge 144 ; Expedition 165 omis car identique à EV 151)
+TOTAUX_WIZARDS = {"102", "64", "62", "130", "82", "132", "111", "75", "105", "113", "110", "147", "144"}
 # sets récents (comparés sans accents ni majuscules) ; à compléter au fil des sorties
 RECENTS = re.compile("|".join([
     "ecarlate et violet", "evolutions a paldea", "flammes obsidiennes", "faille paradoxe", "destinees de paldea", "forces temporelles",
@@ -35,7 +36,7 @@ RECENTS = re.compile("|".join([
     "aventures ensemble", "rivalites destinees", "flammes blanches", "foudre noire", "nuit noire", "flammes fantasmagoriques",
     "heros transcendants", "mega.?evolution", "epee et bouclier", "soleil et lune", "zenith supreme", "tempete argentee",
     "origine perdue", "astres radieux", "stars etincelantes", "voltage eclatant", "evolution celeste", "poing de fusion",
-    "styles de combat", "regne de glace", "destinees radieuses", "pokemon go", "celebrations", r"\bxy\b",
+    "styles de combat", "regne de glace", "destinees radieuses", r"\bpokemon go\b", "celebrations", r"\bxy\b",
     # Soleil et Lune / XY / Noir et Blanc / HGSS / Platine / EX (2003-2010 : Nintendo, pas Wizards)
     "ombres ardentes", "tempete celeste", "duo de choc", "alliance infaillible", "lumiere interdite", "majeste des dragons",
     "eclipse cosmique", "invasion carmin", "gardiens ascendants", "legendes brillantes", "poings furieux", "vapeur plasma",
@@ -64,17 +65,32 @@ def token():
     except urllib.error.HTTPError as e:
         raise SystemExit(f"eBay refuse les clés ({e.code}) : {e.read().decode()[:300]}")
 
+def ebay(tok, chemin):
+    r = urllib.request.Request(urllib.parse.urljoin("https://api.ebay.com/buy/browse/v1/", chemin),
+        headers={"Authorization": f"Bearer {tok}", "X-EBAY-C-MARKETPLACE-ID": "EBAY_FR"})
+    for essai in range(3):
+        try:
+            return json.load(urllib.request.urlopen(r, timeout=30))
+        except urllib.error.HTTPError as e:
+            if e.code < 500 or essai == 2:
+                raise
+        except OSError:  # coupure réseau
+            if essai == 2:
+                raise
+        time.sleep(2)
+
 def search(tok, q, filtre, tri):
     p = {"q": q, "filter": filtre + ",priceCurrency:EUR,deliveryCountry:FR", "sort": tri, "limit": 100, "fieldgroups": "EXTENDED"}  # EXTENDED = shortDescription
-    r = urllib.request.Request("https://api.ebay.com/buy/browse/v1/item_summary/search?" + urllib.parse.urlencode(p),
-        headers={"Authorization": f"Bearer {tok}", "X-EBAY-C-MARKETPLACE-ID": "EBAY_FR"})
-    return json.load(urllib.request.urlopen(r, timeout=25)).get("itemSummaries", [])
+    return ebay(tok, "item_summary/search?" + urllib.parse.urlencode(p)).get("itemSummaries", [])
 
 def garde(titre, desc=""):
     """Lot (co/unco), OU unité rare/holo/éd.1 OU citant un set Wizards (pour ne pas rater 'Mewtwo set de base') ; jamais proxys/récents/énergies seules."""
     texte = f"{titre} {desc}"  # exclusions et positifs sur titre + description ; abréviations/énergies/communes sur le titre seul
     lot = bool(EST_LOT.search(titre))
-    if (EXCLURE.search(texte) or RECENTS.search(sans_accents(texte)) or MODERNES.search(sans_accents(titre))
+    modernes = set(MODERNES.findall(sans_accents(titre)))
+    if SETS_WIZARDS.search(titre):
+        modernes.discard("ex")  # « EX » = excellent état
+    if (EXCLURE.search(texte) or RECENTS.search(sans_accents(texte)) or modernes
             or (ENERGIE.search(titre) and not lot)):
         return False
     if any(t not in TOTAUX_WIZARDS for t in NUMERO.findall(texte)):  # xx/yyy d'un autre set que Wizards
@@ -98,7 +114,7 @@ def collecte(tok):
     encheres, directs, vus = [], [], set()
     for q in LOTS + UNITES:
         for filtre, tri, dest in ((f"buyingOptions:{{AUCTION}},itemEndDate:[..{iso(now + timedelta(hours=HEURES))}]", "endingSoonest", encheres),
-                                  (f"buyingOptions:{{FIXED_PRICE}},price:[{PRIX_MIN}..],itemStartDate:[{iso(now - timedelta(hours=24))}..]", "newlyListed", directs)):
+                                  (f"buyingOptions:{{FIXED_PRICE}},price:[{PRIX_MIN}..],itemStartDate:[{iso(now - timedelta(hours=HEURES_ACHATS))}..]", "newlyListed", directs)):
             for it in search(tok, q, filtre, tri):
                 if it["itemId"] not in vus and garde(it["title"], it.get("shortDescription", "")):
                     vus.add(it["itemId"])
@@ -112,27 +128,18 @@ def carte(x):
     fin = f'Fin {x["fin"].astimezone(ZoneInfo("Europe/Paris")):%d/%m %H:%M} · {charte.compte(x["offres"] or 0, "offre")}' if x["fin"] else ""
     return charte.carte(x["url"], x["img"], x["titre"], f'{x["prix"]:.2f} €'.replace(".", ","), haut=charte.pastille("Lot" if x["lot"] else "Unité"), fin=fin)
 
+def bloc(titre, l):
+    return charte.bloc(titre + (f" : {MAX_MAIL} affichées sur {len(l)}" if len(l) > MAX_MAIL else ""), [carte(x) for x in l[:MAX_MAIL]])
+
 def page(encheres, directs):
-    return charte.page("eBay · Wizards FR", f"{charte.compte(len(encheres), 'enchère')} à moins de {HEURES:.0f} h de la fin · {charte.compte(len(directs), 'achat immédiat')} en 24 h",
-                       charte.bloc("Enchères qui se terminent", [carte(x) for x in encheres[:40]]) + charte.bloc("Achats immédiats (24 h)", [carte(x) for x in directs[:40]]))
+    return charte.page("eBay · Wizards FR", f"{charte.compte(len(encheres), 'enchère')} à moins de {HEURES:.0f} h de la fin · {charte.compte(len(directs), 'achat immédiat')} en {HEURES_ACHATS} h",
+                       bloc("Enchères qui se terminent", encheres) + bloc(f"Achats immédiats ({HEURES_ACHATS} h)", directs))
 
 def main():
     encheres, directs = collecte(token())
     texte = f"{len(encheres)} enchères / {len(directs)} achats immédiats\n\n" + "\n".join(f'{x["prix"]:.2f}€ {x["titre"]} {x["url"]}' for x in encheres + directs)
     print(texte)
-    if os.environ.get("SMTP_USER"):
-        m = EmailMessage(); m["Subject"] = f"eBay Wizards FR : {charte.compte(len(encheres), 'enchère')}, {charte.compte(len(directs), 'achat immédiat')}"
-        m["From"], m["To"] = os.environ["SMTP_USER"], os.environ.get("MAIL_TO") or os.environ["SMTP_USER"]
-        m.set_content(texte); m.add_alternative(page(encheres, directs), subtype="html")
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as s:
-            s.login(os.environ["SMTP_USER"], os.environ["SMTP_PASS"]); s.send_message(m)
+    charte.envoyer(f"eBay Wizards FR : {charte.compte(len(encheres), 'enchère')}, {charte.compte(len(directs), 'achat immédiat')}", texte, page(encheres, directs))
 
 if __name__ == "__main__":
-    for t, ok in (("Lot 50 cartes pokemon wizards communes peu communes", True), ("Dracaufeu holo set de base français", True),
-                  ("Pikachu commune set de base", False), ("Lot cartes pokemon proxy custom", False), ("Carte Pokémon 1ère édition Mew", True),
-                  ("Lot cartes pokemon japonais", False),
-                  ("Dracaufeu holo 4/102 set de base", True), ("Mewtwo set de base", True), ("Artikodin fossile", True), ("Lugia neo genesis", True),
-                  ("Pikachu commune set de base", False), ("Carte pokemon dracaufeu", False), ("Lot cartes pokemon", True), ("Dracaufeu holo 006/197 Flammes obsidiennes", False), ("Pikachu rare 58/102", True), ("Lot cartes Flammes Fantasmagoriques", False), ("Display Nuit Noire holo", False), ("Lot cartes Écarlate et Violet", False), ("Dracaufeu holo set de base", True),
-                  ("Énergie feu holo rare wizards", False), ("Lot 100 cartes énergie pokemon wizards", True)):
-        assert garde(t) == ok, t
     main()

@@ -4,14 +4,14 @@
 À chaque passage : enregistre les annonces en ligne, puis relit celles qui sont finies ou ont disparu pour savoir si elles sont vendues, et à quel prix.
 Env : EBAY_CLIENT_ID, EBAY_CLIENT_SECRET, SUPABASE_KEY (sans elle : affiche seulement).
 """
-import json, os, re, time, urllib.error, urllib.parse, urllib.request
+import json, os, re, urllib.parse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from difflib import SequenceMatcher
 from pathlib import Path
 
-from ebay_pokemon import EST_LOT, RECENTS, iso, now, sans_accents, token
+from ebay_pokemon import EST_LOT, RECENTS, ebay, iso, now, sans_accents, token
 from gcc_ventes import TABLE, supabase
 
 EBAY = TABLE.replace("gcc_ventes", "ebay_ventes")
@@ -19,9 +19,10 @@ SERIES = json.loads((Path(__file__).parent / "docs/cartes_wizards.json").read_te
 MOTS_SERIE = {"Set de base": r"set de base|base set|\bsdb\b", "Jungle": "jungle", "Fossile": "fossile?", "Team Rocket": "team rocket",
               "Neo Genesis": "genesis", "Neo Discovery": "discovery", "Neo Revelation": "revelation", "Neo Destiny": "destiny",
               "Expedition": "expedition", "Aquapolis": "aquapolis"}
-ETRANGER = re.compile(r"\b(?:jpn?|jap|japon\w*|japanese|us|usa|eng?|english|anglais\w*|ita?|ital\w*|esp|espagnol\w*|spanish|german|allemand\w*|deutsch"
+ETRANGER = re.compile(r"\b(?:jpn?|jap|japon\w*|japanese|us|usa|eng|english|anglais\w*|ita?|ital\w*|esp|espagnol\w*|spanish|german|allemand\w*|deutsch"
                       r"|chinois\w*|chinese|coreen\w*|korean|portugais\w*|neerlandais\w*|dutch)\b")
-FAUX = re.compile(r"proxy|custom|\brepro|fake|fan ?art|metal|celebration|classic|30 ?ans|topps|booster|display|\bdeck\b|sleeve seul|jumbo")
+EN_ANGLAIS = re.compile(r"\bEN\b(?! (?:FR|BON|TR|EXC|PARF|[ÉE]TAT))")  # majuscules seulement : « en français », « en bon état » sont des cartes françaises
+FAUX = re.compile(r"proxy|custom|\brepro|fake|fan ?art|(?<!energie )(?<!cube de )metal|celebration|classic|30 ?ans|topps|booster|display|\bdeck\b|sleeve seul|jumbo")
 NUMERO = re.compile(r"(?<![\d/])(h?\d{1,3})\s?/\s?(\d{2,3})(?!\d)")
 ED1 = re.compile(r"\b(?:edition|ed)\.? ?1\b|\b(?:1|1ere|1er|1re|1st|premiere) ?(?:edition|ed)\b")
 ED2 = re.compile(r"\b(?:edition|ed)\.? ?2\b|\b(?:2|2eme|2e|2nd|deuxieme) ?(?:edition|ed)\b|unlimited|illimitee")
@@ -47,7 +48,7 @@ def nomme(nom, titre):
 def identifie(titre):
     """Titre d'annonce -> carte, ou None si lot, carte étrangère, série récente ou carte ambiguë."""
     t = propre(titre)
-    if EST_LOT.search(titre) or ETRANGER.search(t) or FAUX.search(t) or RECENTS.search(sans_accents(titre)):
+    if EST_LOT.search(titre) or ETRANGER.search(t) or EN_ANGLAIS.search(titre) or FAUX.search(t) or RECENTS.search(sans_accents(titre)):
         return None
     if len(set(NUMERO.findall(t))) > 1:  # deux cartes dans l'annonce
         return None
@@ -65,7 +66,7 @@ def identifie(titre):
             trouves = trouves[:1]  # même Pokémon en holo et en rare : la holo a le plus petit numéro
     if len(trouves) != 1:
         return None
-    (serie, n), g = trouves[0], GRADEE.search(t)
+    (serie, n), g = trouves[0], GRADEE.search(ED2.sub(" ", ED1.sub(" ", t)))  # « PCA Edition 1 » n'est pas une note 1
     return dict(carte=SERIES[serie]["cartes"][n], serie=serie, carte_id=f'{n}/{SERIES[serie]["total"]}',
                 edition="Edition 1" if ED1.search(t) else "Unlimited" if ED2.search(t) else None,
                 societe_gradation=g[1].upper() if g else None, note=g[2].replace(",", ".") if g and g[2] else None,
@@ -100,20 +101,6 @@ def ligne(it):
                       offre_possible="BEST_OFFER" in it["buyingOptions"], nb_offres=it.get("bidCount") or 0,
                       date_fin=it.get("itemEndDate") if enchere else None, vu_le=iso(now),
                       url=it["itemWebUrl"].split("?")[0], image_url=(it.get("image") or {}).get("imageUrl"))
-
-def ebay(tok, chemin):
-    r = urllib.request.Request(urllib.parse.urljoin("https://api.ebay.com/buy/browse/v1/", chemin),
-        headers={"Authorization": f"Bearer {tok}", "X-EBAY-C-MARKETPLACE-ID": "EBAY_FR"})
-    for essai in range(3):
-        try:
-            return json.load(urllib.request.urlopen(r, timeout=30))
-        except urllib.error.HTTPError as e:
-            if e.code < 500 or essai == 2:
-                raise
-        except OSError:  # coupure réseau
-            if essai == 2:
-                raise
-        time.sleep(2)
 
 def recherches():
     """Enchères par nom (peu nombreuses), achats immédiats par carte (sinon noyés dans les cartes modernes)."""

@@ -19,6 +19,14 @@ for titre, attendu in (
         ("Carte Pokemon Fouinar 35/111 Neo Genesis / LIGHT PLAYED Bon état - FR", ("Neo Genesis", "35/111", None, None, None, "LP")),
         ("Celebi HOLO 03/64 Neo Révélations", ("Neo Revelation", "3/64", None, None, None, None)),
         ("Lot 3 cartes Taupiqueur 47/102 Set de base", None), ("Carte Pokémon US Meowth / Miaouss 62/82 Team Rocket", None),
+        ("Dracaufeu 4/102 Set de base en français", ("Set de base", "4/102", None, None, None, None)),
+        ("CARTE DRACAUFEU 4/102 EN BON ETAT", ("Set de base", "4/102", None, None, None, "GD")), ("Dracaufeu 4/102 Set de base EN", None),
+        ("Carte Pokémon Goupix 68/102", ("Set de base", "68/102", None, None, None, None)),
+        ("Énergie Métal 19/111 Neo Genesis", ("Neo Genesis", "19/111", None, None, None, None)), ("Dracaufeu 4/102 carte metal", None),
+        ("DODUO - POKEMON - 48/102 - PCA - EDITION 1", ("Set de base", "48/102", "Edition 1", "PCA", None, None)),
+        ("Dracaufeu 4/102 PSA Edition 1 note 9", ("Set de base", "4/102", "Edition 1", "PSA", "9", None)),
+        ("Dracaufeu 4/102 PCA ed 2", ("Set de base", "4/102", "Unlimited", "PCA", None, None)),
+        ("Florizarre 15/102 PCA1 rare premiere edition", ("Set de base", "15/102", "Edition 1", "PCA", "1", None)),
         ("Arbok Obscur 2/82 + Abo 56/82", None), ("Dracaufeu 4/102 30 ans FR", None), ("Chercheur de Fossiles 110/111 Holo FR 2014", None)):
     assert cle(titre) == attendu, (titre, cle(titre))
 
