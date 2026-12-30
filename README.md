@@ -4,7 +4,7 @@ Les tests (`test_*.py`) se lancent à chaque push.
 L'ancien watcher Vinted est dans l'historique git (commit `ce36259`).
 
 ## GCC : enchères Wizards / vintage
-Mail chaque nuit (prévu à 20h37 UTC, GitHub démarre souvent plusieurs heures plus tard) des enchères qui finissent bientôt : Wizards 🇫🇷 🇬🇧 et vintage japonais 🇯🇵 (Original Era).
+Mail chaque soir à 22 h (Paris), déclenché par Supabase (`mails.sql`, jeton GitHub dans le secret Vault `github_actions` ; s'il expire, les mails s'arrêtent), des enchères qui finissent bientôt : Wizards 🇫🇷 🇬🇧 et vintage japonais 🇯🇵 (Original Era).
 🇬🇧 n'apparaît que si 🔥 bonne affaire = prix actuel ≤ 80 % de la médiane des ventes des 365 derniers jours (table `gcc_ventes`, même série, numéro, langue, édition et variante) (notes ±1, toutes sociétés).
 
 Secrets du repo (Settings > Secrets and variables > Actions) :
@@ -13,7 +13,7 @@ Secrets du repo (Settings > Secrets and variables > Actions) :
 Test : onglet Actions > « Récap enchères GCC » > Run workflow. Réglages : `HEURES` (déf. 48), `SEUIL` (déf. 0,8).
 
 ## eBay (`ebay_pokemon.py`)
-Mail chaque nuit, à la même heure : enchères eBay.fr qui finissent sous 48 h + achats immédiats des 30 dernières heures (40 annonces affichées par liste), Wizards FR, lots de communes/peu communes ou rares/holos/éd. 1 à l'unité, à plus de 15 € (`PRIX_MIN` ; prix actuel pour une enchère, sauf holos et rares à l'unité, gardées à tout prix). Pas de notion de bonne affaire.
+Mail chaque soir à 22 h, déclenché de la même façon : enchères eBay.fr qui finissent sous 48 h + achats immédiats des 30 dernières heures (40 annonces affichées par liste), Wizards FR, lots de communes/peu communes ou rares/holos/éd. 1 à l'unité, à plus de 15 € (`PRIX_MIN` ; prix actuel pour une enchère, sauf holos et rares à l'unité, gardées à tout prix). Pas de notion de bonne affaire.
 Secrets en plus : `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET` (clés Production, gratuites : developer.ebay.com > Application Keys).
 Les mots-clés (`LOTS`, `UNITES`) et filtres (`EXCLURE`) sont en haut du script.
 

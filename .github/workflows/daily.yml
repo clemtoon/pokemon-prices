@@ -1,8 +1,6 @@
 name: Récap enchères GCC
 on:
-  schedule:
-    - cron: "37 20 * * *"   # GitHub démarre souvent plusieurs heures plus tard
-  workflow_dispatch:
+  workflow_dispatch:   # lancé à 22 h (Paris) par Supabase : mails.sql
 jobs:
   recap:
     runs-on: ubuntu-latest
