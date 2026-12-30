@@ -4,7 +4,7 @@
 À chaque passage : enregistre les annonces en ligne, puis relit celles qui sont finies ou ont disparu pour savoir si elles sont vendues, et à quel prix.
 Env : EBAY_CLIENT_ID, EBAY_CLIENT_SECRET, SUPABASE_KEY (sans elle : affiche seulement).
 """
-import json, os, re, urllib.parse
+import json, os, re, urllib.error, urllib.parse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
@@ -187,7 +187,16 @@ def relire(tok, lignes, bilan):
 def quota(tok):
     """Appels eBay restants aujourd'hui (5 000 par jour, remis à zéro à 8 h UTC)."""
     d = ebay(tok, "/developer/analytics/v1_beta/rate_limit/?api_name=browse&api_context=buy")
-    return next(x["rates"][0]["remaining"] for x in d["rateLimits"][0]["resources"] if x["name"] == "buy.browse")
+    reste = next(x["rates"][0]["remaining"] for x in d["rateLimits"][0]["resources"] if x["name"] == "buy.browse")
+    if reste:
+        return reste
+    try:  # ce compteur reste parfois à 0 après la remise à zéro : une vraie recherche tranche
+        ebay(tok, "item_summary/search?q=pokemon&limit=1")
+    except urllib.error.HTTPError as e:
+        if e.code != 429:
+            raise
+        return 0
+    return 2500  # reste inconnu : la moitié du quota, pour deux passages par jour
 
 def tout(params):
     """Lit la table par pages de 1 000."""
@@ -208,7 +217,8 @@ def main():
         raise SystemExit("Secret SUPABASE_KEY absent : Settings > Secrets and variables > Actions")
     bilan = Counter(erreurs=0)
     # pas de quoi tout relever : on relit seulement les enchères finies, le passage suivant fera le reste
-    complet = quota(tok) >= RELEVE
+    restant = quota(tok)
+    complet = restant >= RELEVE
     lignes = collecte(tok, bilan) if complet else {}
     if not cle:
         return print("\n".join(f'{l["montant"]:.2f}€ {l["serie"]} {l["carte_id"]} {l["carte"]} | {l["titre"]}' for l in lignes.values()))
@@ -218,7 +228,7 @@ def main():
     a_relire = tout(f"{colonnes}&type_vente=eq.ENCHERE&date_fin=lt.{iso(now)}")
     if complet:
         a_relire += sorted(tout(f"{colonnes}&type_vente=eq.DIRECT&vu_le=lt.{iso(now)}"), key=lambda x: x["vu_le"])
-    possibles = max(0, quota(tok) - 50)  # 50 appels gardés pour le mail du soir
+    possibles = max(0, restant - RELEVE * complet - 50)  # 50 appels gardés pour le mail du soir
     closes = relire(tok, a_relire[:possibles], bilan)
     envoyer(closes)
     statuts = Counter(x["statut"] for x in closes)

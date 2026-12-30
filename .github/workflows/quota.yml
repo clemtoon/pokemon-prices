@@ -16,15 +16,15 @@ jobs:
           EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
         run: |
           python3 - <<'PY'
-          import json, ebay_pokemon as e
-          tok = e.token()
-          d = e.ebay(tok, "/developer/analytics/v1_beta/rate_limit/")
-          for a in d["rateLimits"]:
-              for x in a["resources"]:
-                  if x["name"].startswith("buy.browse") or any(r.get("count") for r in x.get("rates", [])):
-                      print("==", a.get("apiContext"), a.get("apiName"), x["name"], json.dumps(x.get("rates")))
-          try:
-              print("== recherche", len(e.ebay(tok, "item_summary/search?q=pokemon&limit=1").get("itemSummaries", [])))
-          except OSError as x:
-              print("== recherche", x, x.read().decode()[:400] if hasattr(x, "read") else "", {k: v for k, v in getattr(x, "headers", {}).items() if "rate" in k.lower() or "retry" in k.lower()})
+          import ebay_ventes as v
+          tok = v.token()
+          print("== quota()", v.quota(tok))
+          L, vus = {}, set()
+          for p in v.recherches():
+              if " promo " in p["q"]:
+                  for it in v.cherche(tok, p):
+                      vus.add(it["itemId"]); l = v.ligne(it)
+                      if l and l["serie"] == v.PROMO: L[l["id"]] = l
+          print("== promos : annonces vues", len(vus), "| reconnues", len(L), "| cartes", len({l["carte_id"] for l in L.values()}))
+          for l in sorted(L.values(), key=lambda l: l["carte_id"])[::max(1, len(L) // 40)]: print("==", l["carte_id"], l["carte"], l["montant"], "|", l["titre"])
           PY

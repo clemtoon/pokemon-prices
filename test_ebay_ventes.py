@@ -83,6 +83,16 @@ def faux_ebay(tok, chemin):
     raise urllib.error.HTTPError("", 404 if "/2" in chemin else 429, "", {}, None)
 e.ebay = lambda tok, chemin: {"rateLimits": [{"resources": [{"name": "buy.browse", "rates": [{"remaining": 4320}]}]}]}
 assert e.quota("t") == 4320
+def compteur_a_0(refus):
+    def f(tok, chemin):
+        if "rate_limit" in chemin:
+            return {"rateLimits": [{"resources": [{"name": "buy.browse", "rates": [{"remaining": 0}]}]}]}
+        if refus:
+            raise urllib.error.HTTPError("", 429, "", {}, None)
+        return {}
+    return f
+e.ebay = compteur_a_0(False); assert e.quota("t") >= e.RELEVE  # compteur bloqué, mais eBay répond : passage complet
+e.ebay = compteur_a_0(True); assert e.quota("t") == 0
 e.ebay = faux_ebay
 bilan = Counter()
 r = e.relire("t", [suivie, {**suivie, "id": "2"}, {**suivie, "id": "3"}], bilan)
