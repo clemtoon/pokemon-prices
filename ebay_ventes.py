@@ -18,7 +18,11 @@ EBAY = TABLE.replace("gcc_ventes", "ebay_ventes")
 SERIES = json.loads((Path(__file__).parent / "docs/cartes_wizards.json").read_text())
 MOTS_SERIE = {"Set de base": r"set de base|base set|\bsdb\b", "Jungle": "jungle", "Fossile": "fossile?", "Team Rocket": "team rocket",
               "Neo Genesis": "genesis", "Neo Discovery": "discovery", "Neo Revelation": "revelation", "Neo Destiny": "destiny",
-              "Expedition": "expedition", "Aquapolis": "aquapolis"}
+              "Expedition": "expedition", "Aquapolis": "aquapolis",
+              # « promo » ou « black star », sans rien qui date d'après Wizards ; « en promo » est un rabais
+              "Promo Black Star Wizards": r"^(?=.*(?:(?<!en )\bpromo|black ?star))(?=.*(?:wizards|wotc|black ?star))(?!.*\b(?:(?:svp?|swsh|sm|xy|bw|dp|hgss|pop|mep?)\d*|20(?:0[4-9]|[12]\d))\b)"}
+PROMO = "Promo Black Star Wizards"  # numérotées sans total (« Mewtwo 14 ») ; /54 pour avoir le même carte_id que GCC
+NUMERO_PROMO = re.compile(r"(?<![\d/.,])\b(?:no?)?0*([1-9]\d?)(?:/5[34])?\b(?![/.,]\d)")
 ETRANGER = re.compile(r"\b(?:jpn?|jap|japon\w*|japanese|us|usa|eng|english|anglais\w*|ita?|ital\w*|esp|espagnol\w*|spanish|german|allemand\w*|deutsch"
                       r"|chinois\w*|chinese|coreen\w*|korean|portugais\w*|neerlandais\w*|dutch)\b")
 EN_ANGLAIS = re.compile(r"\bEN\b(?! (?:FR|BON|TR|EXC|PARF|[ÉE]TAT))")  # majuscules seulement : « en français », « en bon état » sont des cartes françaises
@@ -54,11 +58,15 @@ def identifie(titre):
         return None
     citees = [s for s, m in MOTS_SERIE.items() if re.search(m, t)]
     num = NUMERO.search(t)
-    if num:  # le nom doit confirmer le numéro : d'autres séries ont les mêmes totaux
+    if num and not (PROMO in citees and num[2] in ("53", "54")):  # le nom doit confirmer le numéro : d'autres séries ont les mêmes totaux
         n = num[1].lstrip("0").upper()
         trouves = [(s, n) for s, d in SERIES.items() if d["total"] == int(num[2]) and n in d["cartes"] and nomme(d["cartes"][n], t)]
     else:
         trouves = [(s, n) for s in citees for n, nom in SERIES[s]["cartes"].items() if nomme(nom, t)]
+        if PROMO in citees:
+            nums = set(NUMERO_PROMO.findall(GRADEE.sub(" ", ED2.sub(" ", ED1.sub(" ", t)))))
+            # sans numéro, « black star » seul peut être une promo récente
+            trouves = [(s, n) for s, n in trouves if s != PROMO or (n in nums if nums else re.search("wizards|wotc", t))]
         # "Dracaufeu" est aussi dans "Dracaufeu obscur" : le nom le plus long l'emporte
         long = max((len(SERIES[s]["cartes"][n]) for s, n in trouves), default=0)
         trouves = [(s, n) for s, n in trouves if len(SERIES[s]["cartes"][n]) == long]
@@ -106,10 +114,13 @@ def recherches():
     """Enchères par nom (peu nombreuses), achats immédiats par carte (sinon noyés dans les cartes modernes)."""
     # 4 jours d'avance : quelques passages manqués ne font rater aucune enchère
     encheres = {"filter": f"buyingOptions:{{AUCTION}},itemEndDate:[..{iso(now + timedelta(days=4))}]"}
-    for nom in sorted({n for d in SERIES.values() for n in d["cartes"].values()}):
+    for nom in sorted({n.strip(" _") for d in SERIES.values() for n in d["cartes"].values()}):
         yield {"q": f"pokemon {nom}", **encheres}
-    for d in SERIES.values():
-        for n, nom in d["cartes"].items():
+    for nom in sorted({nom.strip(" _") for nom in SERIES[PROMO]["cartes"].values()}):  # numéro seul : trop vague pour la recherche
+        for mots in ("wizards", "black star"):
+            yield {"q": f"{nom} promo {mots}", "filter": "buyingOptions:{FIXED_PRICE}", "category_ids": "183454"}
+    for serie, d in SERIES.items():
+        for n, nom in d["cartes"].items() if serie != PROMO else ():
             yield {"q": f'{nom} {n}/{d["total"]}', "filter": "buyingOptions:{FIXED_PRICE}", "category_ids": "183454"}
 
 def cherche(tok, p):

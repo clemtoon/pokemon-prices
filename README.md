@@ -26,7 +26,7 @@ Installation : `gcc_ventes.sql` dans Supabase. Test : `python3 test_gcc_ventes.p
 ## Ventes eBay -> Supabase (`ebay_ventes.py`)
 Deux fois par jour, relève les annonces eBay.fr (enchères et achats immédiats) de toutes les cartes Wizards FR (`docs/cartes_wizards.json`, noms TCGdex, lu aussi par la page), puis relit celles qui sont finies ou ont disparu : vendue ou non, prix, état et, si elle est vendue, toutes ses photos (`photos`).
 État déduit du titre, puis de la description, puis du champ rempli par le vendeur (`etat_source`). `offre_possible` : le prix payé peut être inférieur à `montant`.
-Pas d'historique avant le premier passage (29/12/2026), ni lots, ni promos, ni achats immédiats sans numéro de carte dans l'annonce.
+Pas d'historique avant le premier passage (29/12/2026), ni lots, ni achats immédiats sans numéro de carte dans l'annonce (sauf promos Black Star, ajoutées le 30/12/2026).
 `statut` : `suivie`, `vendue`, `invendue`, `perdue` (eBay ne la montre plus), `ecartee` (carte non française), `ignoree` (retirée à la main).
 Lecture et corrections (⋯ sur une vente) depuis la page, réservées au compte Supabase dont `app_metadata.admin` vaut `true` ; un passage n'écrase jamais une correction. Bilan de chaque passage dans `ebay_passages`.
 Installation : `ebay_ventes.sql` dans Supabase, mêmes secrets que ci-dessus (`EBAY_*`, `SUPABASE_KEY`). Test : `python3 test_ebay_ventes.py`.

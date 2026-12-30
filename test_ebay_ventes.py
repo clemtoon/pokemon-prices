@@ -27,6 +27,15 @@ for titre, attendu in (
         ("Dracaufeu 4/102 PSA Edition 1 note 9", ("Set de base", "4/102", "Edition 1", "PSA", "9", None)),
         ("Dracaufeu 4/102 PCA ed 2", ("Set de base", "4/102", "Unlimited", "PCA", None, None)),
         ("Florizarre 15/102 PCA1 rare premiere edition", ("Set de base", "15/102", "Edition 1", "PCA", "1", None)),
+        ("Carte Pokémon Mewtwo 14 Promo Black Star Wizards FR", ("Promo Black Star Wizards", "14/54", None, None, None, None)),
+        ("Mew n°9 promo wizards PSA 8", ("Promo Black Star Wizards", "9/54", None, "PSA", "8", None)),
+        ("Mew 08/53 Black Star Promo PCA 9", ("Promo Black Star Wizards", "8/54", None, "PCA", "9", None)),
+        ("Pikachu Surfeur promo wizards NM", ("Promo Black Star Wizards", "28/54", None, None, None, "NM")),
+        ("Pikachu #4 Promo Wizards 2000", ("Promo Black Star Wizards", "4/54", None, None, None, None)),
+        ("Mew promo wizards PSA 9", None), ("Pikachu promo wizards", None),      # 8 ou 9 ; 1, 4 ou 26
+        ("Mewtwo 3 promo black star wizards", None),                             # numéro jamais sorti en français
+        ("Mewtwo promo black star", None), ("Pikachu 28 promo black star SVP", None), ("Mew promo black star 9 2023", None),
+        ("Mewtwo 10/102 wizards promo", ("Set de base", "10/102", None, None, None, None)), ("Mewtwo wizards en promo", None),
         ("Arbok Obscur 2/82 + Abo 56/82", None), ("Dracaufeu 4/102 30 ans FR", None), ("Chercheur de Fossiles 110/111 Holo FR 2014", None)):
     assert cle(titre) == attendu, (titre, cle(titre))
 
@@ -83,4 +92,6 @@ def pages(tok, chemin):
     appels.append(chemin); return {"total": 250, "itemSummaries": [res]}
 e.ebay = pages
 assert len(e.cherche("t", {"q": "x", "filter": "f"})) == 2 and "offset=200" in appels[1]
+q = [x["q"] for x in e.recherches()]
+assert "Mewtwo promo wizards" in q and "Mewtwo 14/54" not in q and "Dracaufeu 4/102" in q and not any("_" in x for x in q) and len(q) < e.RELEVE
 print("ok")
