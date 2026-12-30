@@ -21,8 +21,8 @@ jobs:
           d = e.ebay(tok, "/developer/analytics/v1_beta/rate_limit/")
           for a in d["rateLimits"]:
               for x in a["resources"]:
-                  if x["name"].startswith("buy.browse") or any(r.get("count") for r in x["rates"]):
-                      print("==", a.get("apiContext"), a.get("apiName"), x["name"], json.dumps(x["rates"]))
+                  if x["name"].startswith("buy.browse") or any(r.get("count") for r in x.get("rates", [])):
+                      print("==", a.get("apiContext"), a.get("apiName"), x["name"], json.dumps(x.get("rates")))
           try:
               print("== recherche", len(e.ebay(tok, "item_summary/search?q=pokemon&limit=1").get("itemSummaries", [])))
           except OSError as x:
