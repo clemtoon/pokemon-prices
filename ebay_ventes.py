@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ventes eBay.fr (enchères et achats immédiats) de toutes les cartes Wizards FR -> table Supabase ebay_ventes.
+"""Ventes eBay.fr (enchères et achats immédiats) des cartes Wizards FR, communes et énergies en édition 1 seulement -> table Supabase ebay_ventes.
 
 À chaque passage : enregistre les annonces en ligne, puis relit celles qui sont finies ou ont disparu pour savoir si elles sont vendues, et à quel prix.
 Env : EBAY_CLIENT_ID, EBAY_CLIENT_SECRET, SUPABASE_KEY (sans elle : affiche seulement).
@@ -11,7 +11,7 @@ from datetime import timedelta
 from difflib import SequenceMatcher
 from pathlib import Path
 
-from ebay_pokemon import EN_ANGLAIS, EST_LOT, ETRANGER, FAUX, GRADEE, RECENTS, ebay, iso, now, propre, sans_accents, token
+from ebay_pokemon import COURANTES, ED1, EN_ANGLAIS, EST_LOT, ETRANGER, FAUX, GRADEE, NUMERO_CARTE as NUMERO, RECENTS, ebay, iso, now, propre, sans_accents, token
 from gcc_ventes import TABLE, supabase
 
 EBAY = TABLE.replace("gcc_ventes", "ebay_ventes")
@@ -24,8 +24,6 @@ MOTS_SERIE = {"Set de base": r"set de base|base set|\bsdb\b", "Jungle": "jungle"
 PROMO = "Promo Black Star Wizards"  # numérotées sans total (« Mewtwo 14 ») ; /54 pour avoir le même carte_id que GCC
 NUMERO_PROMO = re.compile(r"(?<![\d/.,])\b(?:no?)?0*([1-9]\d?)(?:/5[34])?\b(?![/.,]\d)")
 SCELLE = re.compile(r"booster|\bdeck\b|sleeve seul")
-NUMERO = re.compile(r"(?<![\d/])(h?\d{1,3})\s?/\s?(\d{2,3})(?!\d)")
-ED1 = re.compile(r"\b(?:edition|ed)\.? ?1\b|\b(?:1|1ere|1er|1re|1st|premiere) ?(?:edition|ed)\b")
 ED2 = re.compile(r"\b(?:edition|ed)\.? ?2\b|\b(?:2|2eme|2e|2nd|deuxieme) ?(?:edition|ed)\b|unlimited|illimitee")
 ETATS = [("PO", r"\bpoor\b|mauvais etat|abimee?"), ("LP", r"light(?:ly)? played|\blp\b"), ("PL", r"\bplayed\b|\bpl\b|\bjouee?\b"),
          ("NM", r"\bnm\b|near ?mint|proche du neuf"), ("MT", r"\bmint\b"), ("EX", r"\bexc?\b\+?|excellente?"),
@@ -73,6 +71,13 @@ def identifie(titre):
                 societe_gradation=g[1].upper() if g else None, note=g[2].replace(",", ".") if g and g[2] else None,
                 etat=None if g else next((e for e, m in ETATS if re.search(m, t)), None))
 
+def retenue(titre):
+    """Carte à suivre, ou None : une commune, peu commune ou énergie ne compte qu'en édition 1."""
+    c = identifie(titre)
+    if c and c["edition"] != "Edition 1" and c["carte_id"].split("/")[0] in COURANTES.get(c["serie"], {"numeros": ()})["numeros"]:
+        return None
+    return c
+
 def etat_infere(titre, description, it):
     """État et sa source : titre, puis description (mots entiers seulement), puis le champ rempli par le vendeur."""
     for source, texte, motifs in (("titre", titre, ETATS), ("description", description or "", ETATS_LONGS)):
@@ -95,7 +100,7 @@ def ligne(it):
     """Résultat de recherche -> ligne à suivre, ou None."""
     if it["itemLocation"].get("country") not in FRANCOPHONES and not re.search(r"\b(?:fr|vf|franc\w*)\b", propre(it["title"])):
         return None  # "Mewtwo 10/102" vendu depuis Londres est une carte anglaise
-    c, enchere = identifie(it["title"]), "AUCTION" in it["buyingOptions"]
+    c, enchere = retenue(it["title"]), "AUCTION" in it["buyingOptions"]
     port = ((it.get("shippingOptions") or [{}])[0].get("shippingCost") or {}).get("value")
     return c and dict(id=it["itemId"], titre=it["title"], **c, etat_ebay=it.get("condition"), type_vente="ENCHERE" if enchere else "DIRECT",
                       montant=float((it.get("currentBidPrice") or it["price"])["value"]), port=float(port) if port else None,
@@ -168,8 +173,6 @@ def cloture(x, it):
 def relire(tok, lignes, bilan):
     """Une par une : l'appel groupé d'eBay est réservé à certains comptes."""
     def une(x):
-        if not identifie(x["titre"]):  # suivie avant un durcissement des filtres
-            return {**x, "statut": "ecartee"}
         try:
             return cloture(x, ebay(tok, "item/" + urllib.parse.quote(x["id"], safe="")))
         except OSError as e:
@@ -223,8 +226,12 @@ def main():
     a_relire = tout(f"{colonnes}&type_vente=eq.ENCHERE&date_fin=lt.{iso(now)}")
     if complet:
         a_relire += sorted(tout(f"{colonnes}&type_vente=eq.DIRECT&vu_le=lt.{iso(now)}"), key=lambda x: x["vu_le"])
+    # suivies avant un durcissement des filtres : écartées sans appel à eBay
+    refusees = [{**x, "statut": "ecartee"} for x in a_relire if not retenue(x["titre"])]
+    ecartees = {x["id"] for x in refusees}
+    a_relire = [x for x in a_relire if x["id"] not in ecartees]
     possibles = max(0, restant - RELEVE * complet - 50)  # 50 appels gardés pour le mail du soir
-    closes = relire(tok, a_relire[:possibles], bilan)
+    closes = refusees + relire(tok, a_relire[:possibles], bilan)
     envoyer(closes)
     statuts = Counter(x["statut"] for x in closes)
     ligne_bilan = dict(debut=iso(now), vues=bilan["vues"], reportees=len(a_relire[possibles:]), reconnues=bilan["reconnues"], nouvelles=len(tout(f"select=id&created_at=gte.{iso(now)}")),

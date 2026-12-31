@@ -42,6 +42,13 @@ for titre, attendu in (
         ("Arbok Obscur 2/82 + Abo 56/82", None), ("Dracaufeu 4/102 30 ans FR", None), ("Chercheur de Fossiles 110/111 Holo FR 2014", None)):
     assert cle(titre) == attendu, (titre, cle(titre))
 
+for t, ok in (("Rattata 61/102 set de base", False), ("Rattata 61/102 set de base ed 2", False), ("Rattata 61/102 set de base FR 1st", True), ("Rattata 61/102 First Edition", True),
+              ("Rattata 61/102 1 ère édition", True), ("Rattata 61/102 1ère génération", False), ("Rattata 61/102 1. Edition", True), ("Rattata 61/102 edit.1", True),
+              ("Énergie Feu 98/102 set de base", False), ("Énergie Feu 98/102 set de base ed1", True), ("Énergie Métal 19/111 Neo Genesis", False),
+              ("Dracaufeu 4/102 set de base", True), ("Super Suppression d'Énergie 79/102 set de base", True), ("Pikachu 1 promo black star wizards", True),
+              ("Cochignon 31/64 Neo Revelation", False), ("Celebi 3/64 Neo Revelation", True)):
+    assert bool(e.retenue(t)) == ok, (t, e.identifie(t))
+
 hier, demain = (e.iso(e.now + timedelta(days=j)) for j in (-2, 2))
 def etat(contenu): return [{"name": "État de la carte", "values": [{"content": contenu}]}]
 def annonce(vendus, **k):
@@ -98,8 +105,8 @@ e.ebay = compteur_a_0(False); assert e.quota("t") == 5000  # compteur bloqué, m
 e.ebay = compteur_a_0(True); assert e.quota("t") == 0
 e.ebay = faux_ebay
 bilan = Counter()
-r = e.relire("t", [suivie, {**suivie, "id": "2"}, {**suivie, "id": "3"}, {**suivie, "id": "4", "titre": "2 cartes Ectoplasma 5/62"}], bilan)
-assert {x["id"]: x["statut"] for x in r} == {"1": "vendue", "2": "perdue", "4": "ecartee"} and bilan["erreurs"] == 1  # 3 : relue la prochaine fois
+r = e.relire("t", [suivie, {**suivie, "id": "2"}, {**suivie, "id": "3"}], bilan)
+assert {x["id"]: x["statut"] for x in r} == {"1": "vendue", "2": "perdue"} and bilan["erreurs"] == 1  # 3 : relue la prochaine fois
 appels = []
 def pages(tok, chemin):
     appels.append(chemin); return {"total": 250, "itemSummaries": [res]}

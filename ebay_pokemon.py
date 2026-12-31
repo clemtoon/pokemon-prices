@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""eBay.fr : lots de communes/peu communes Wizards, ou rares/holos/éditions 1 à l'unité -> mail quotidien.
+"""eBay.fr : lots de communes/peu communes Wizards, ou rares/holos/éditions 1 à l'unité (communes et énergies : édition 1 seulement) -> mail quotidien.
 
 API officielle eBay Browse (clés gratuites : developer.ebay.com). Enchères qui finissent bientôt + achats immédiats
 récents (le workflow ne garde pas d'état, d'où la fenêtre glissante).
@@ -7,6 +7,7 @@ Env : EBAY_CLIENT_ID, EBAY_CLIENT_SECRET, SMTP_USER, SMTP_PASS, MAIL_TO (sans SM
 """
 import base64, json, os, re, time, unicodedata, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import charte_mail as charte
@@ -60,8 +61,19 @@ ETRANGER = re.compile(r"\b(?:jpn?|jap|japon\w*|japanese|us|usa|eng|english|angla
 EN_ANGLAIS = re.compile(r"(?<!FR/)\bEN\b(?! (?:FR|BON|TR|EXC|PARF|[ÉE]TAT))")  # majuscules seulement : « en français », « en bon état » sont des cartes françaises
 FAUX = re.compile(r"proxy|custom|\brepro|fake|fan ?art|(?<!energie )(?<!cube de )metal(?:l\w*)?\b|celebration|classic|(?<!il y a )(?<!plus de )\b(?:25|30) ?(?:ans|(?:e|eme|th)? ?anniv)|topps|display|jumbo|peluche(?! melofee)")
 GRADEE = re.compile(r"\b(psa|pca|cgc|cgg|bgs|sgc|ccc|ca|afg|mnt(?= ?(?:10|\d(?:[.,]5)?)\b(?!/)))(?![a-z])(?:\D{0,10}?(10|\d(?:[.,]5)?)(?![\d/]))?")  # MNT sans note : simple abréviation de mint
+ED1 = re.compile(r"\b(?:editi?ons?|edit?|ed)\.? ?(?:n ?)?1\b(?!/)|\b(?:1|1 ?ere|1 ?er|1 ?re|1 ?e|premiere|first)\.? ?ed(?:i|it|iti|ition)?\b|\b1 ?st\b|\b1a\b")
+NUMERO_CARTE = re.compile(r"(?<![\d/])(h?\d{1,3})\s?/\s?(\d{2,3})(?!\d)")
+COURANTES = json.loads((Path(__file__).parent / "courantes.json").read_text())  # communes, peu communes et énergies (raretés TCGdex) : gardées seulement en édition 1
 now = datetime.now(timezone.utc)
 iso = lambda d: d.strftime("%Y-%m-%dT%H:%M:%S.000Z")
+
+def courante(titre):
+    """Commune, peu commune ou énergie d'après son numéro, sinon d'après les mots du titre."""
+    # shortcut: 64 et 132 servent à deux séries, une carte rare dans l'une des deux est gardée ; lire la série du titre si trop de communes passent
+    nums = [(n.lstrip("0").upper(), int(total)) for n, total in NUMERO_CARTE.findall(propre(titre))]
+    if nums and all(total in {s["total"] for s in COURANTES.values()} for _, total in nums):
+        return all(n in s["numeros"] for n, total in nums for s in COURANTES.values() if s["total"] == total)
+    return bool(ENERGIE.search(titre) or COMMUNE.search(titre) and not EST_RARE.search(titre))
 
 def propre(t):
     return re.sub(r"[^a-z0-9/+.,]+", " ", sans_accents(t))
@@ -95,23 +107,23 @@ def search(tok, q, filtre, tri):
     return ebay(tok, "item_summary/search?" + urllib.parse.urlencode(p)).get("itemSummaries", [])
 
 def garde(titre, desc=""):
-    """Lot (co/unco), OU unité rare/holo/éd.1 OU citant un set Wizards (pour ne pas rater 'Mewtwo set de base') ; jamais proxys/récents/énergies seules."""
-    texte = f"{titre} {desc}"  # exclusions et positifs sur titre + description ; abréviations/énergies/communes sur le titre seul
+    """Lot (co/unco), OU unité rare/holo/éd.1 OU citant un set Wizards (pour ne pas rater 'Mewtwo set de base') ; jamais proxys/récents, ni commune/peu commune/énergie seule hors édition 1."""
+    texte = f"{titre} {desc}"  # exclusions, édition 1 et positifs sur titre + description ; abréviations et raretés sur le titre seul
     lot = bool(EST_LOT.search(titre))
     modernes = set(MODERNES.findall(sans_accents(titre)))
     if SETS_WIZARDS.search(titre):
         modernes.discard("ex")  # « EX » = excellent état
     if (EXCLURE.search(texte) or RECENTS.search(sans_accents(texte)) or modernes
-            or (ENERGIE.search(titre) and not lot)
             or ETRANGER.search(propre(titre)) or EN_ANGLAIS.search(titre) or FAUX.search(propre(titre)) or VIDE.search(propre(titre)) or GRADEE.search(propre(titre))):
         return False
     totaux = NUMERO.findall(texte)
     expedition = "165" in totaux and bool(EXPEDITION.search(propre(titre)))
     if any(t not in TOTAUX_WIZARDS and not (t == "165" and expedition) for t in totaux):  # xx/yyy d'un autre set que Wizards
         return False
-    if not lot and COMMUNE.search(titre) and not EST_RARE.search(titre):  # commune à l'unité
+    ed1 = bool(ED1.search(propre(texte)))
+    if not lot and not ed1 and courante(titre):
         return False
-    return lot or expedition or bool(EST_RARE.search(texte) or SETS_WIZARDS.search(titre))
+    return lot or expedition or ed1 or bool(EST_RARE.search(texte) or SETS_WIZARDS.search(titre))
 
 def belle_carte(titre):
     """Holo ou rare à l'unité : son enchère est gardée même sous PRIX_MIN, le prix peut encore monter."""
